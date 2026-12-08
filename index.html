@@ -16,16 +16,16 @@
     <!-- fundo e texto do app já no 1º quadro (mesmas cores de src/index.css; sem piscar) -->
     <style>html,body{background:#f3f6fa;color:#0f1b2a;margin:0}</style>
     <!-- abertura: lockup (frasco do logo + nome). O frasco entra pela direita e esvazia enquanto o nome aparece no rastro; 100 ms de espera,
-         700 ms de movimento, ~400 ms parado, 250 ms de fade (~1,45 s). Só CSS: some sozinha (visibility + pointer-events no fim, sem JS)
+         1500 ms de movimento, ~400 ms parado, 250 ms de fade (~2,25 s; o dono pediu o movimento mais lento). Só CSS: some sozinha (visibility + pointer-events no fim, sem JS)
          e com "reduzir movimento" nem aparece. A fonte é o mesmo arquivo local da DM Sans do app (o Vite troca o caminho pelo do build),
          pré-carregado e com font-display:block: sem download externo e sem trocar de fonte no meio da animação. -->
     <link rel="preload" href="/node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       @font-face{font-family:Abertura;font-weight:100 1000;font-display:block;src:url(/node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2) format('woff2-variations')}
-      #abertura{--c:cubic-bezier(0.22,1,0.36,1);position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:16px;background:#f3f6fa;color:#0b5fcc;overflow:hidden;animation:abertura-sai 250ms var(--c) 1200ms forwards}
-      #abertura svg{position:relative;z-index:1;height:84px;width:auto;animation:abertura-entra 700ms var(--c) 100ms backwards}
-      #abertura .nivel{fill:#f3f6fa;animation:abertura-desce 700ms var(--c) 100ms backwards}
-      #abertura p{margin:0;font:400 32px/1 Abertura,'DM Sans Variable',system-ui,sans-serif;letter-spacing:-0.015em;white-space:nowrap;color:#4d5d70;animation:abertura-nome 700ms var(--c) 100ms backwards}
+      #abertura{--c:cubic-bezier(0.22,1,0.36,1);position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:16px;background:#f3f6fa;color:#0b5fcc;overflow:hidden;animation:abertura-sai 250ms var(--c) 2000ms forwards}
+      #abertura svg{position:relative;z-index:1;height:84px;width:auto;animation:abertura-entra 1500ms var(--c) 100ms backwards}
+      #abertura .nivel{fill:#f3f6fa;animation:abertura-desce 1500ms var(--c) 100ms backwards}
+      #abertura p{margin:0;font:400 32px/1 Abertura,'DM Sans Variable',system-ui,sans-serif;letter-spacing:-0.015em;white-space:nowrap;color:#4d5d70;animation:abertura-nome 1500ms var(--c) 100ms backwards}
       #abertura b{font-weight:600;color:#0f1b2a}
       @keyframes abertura-entra{from{transform:translateX(240px)}}
       @keyframes abertura-desce{from{transform:translateY(-8px)}}
