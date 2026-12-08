@@ -1,4 +1,5 @@
 // Reduz a foto no aparelho (lado maior até 1280 px, JPEG) antes de guardar.
+import { t } from '../i18n.ts'
 export const LADO_MAXIMO = 1280
 /** Fotos maiores que isso nem são abertas (evita travar o celular por falta de memória). */
 export const TAMANHO_MAX_FOTO = 40 * 1024 * 1024
@@ -35,7 +36,7 @@ async function abrir(arquivo: Blob): Promise<Fonte> {
 }
 
 export async function comprimirImagem(arquivo: Blob, qualidade = 0.82): Promise<Blob> {
-  if (arquivo.size > TAMANHO_MAX_FOTO) throw new Error('Foto grande demais')
+  if (arquivo.size > TAMANHO_MAX_FOTO) throw new Error(t('Foto grande demais'))
   const fonte = await abrir(arquivo)
   try {
     const { w, h } = medidasReduzidas(fonte.largura, fonte.altura)
@@ -43,11 +44,11 @@ export async function comprimirImagem(arquivo: Blob, qualidade = 0.82): Promise<
     canvas.width = w
     canvas.height = h
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('Sem canvas')
+    if (!ctx) throw new Error(t('Sem canvas'))
     ctx.drawImage(fonte.img, 0, 0, w, h)
     const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/jpeg', qualidade))
     canvas.width = canvas.height = 0 // devolve a memória do canvas logo (iPhone tem limite baixo)
-    if (!blob) throw new Error('Não deu para comprimir a foto')
+    if (!blob) throw new Error(t('Não deu para comprimir a foto'))
     return blob
   } finally {
     fonte.liberar()

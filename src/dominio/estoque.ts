@@ -2,7 +2,8 @@
 // linha está sem frasco no Estoque. Puro e testado (estoque.test.ts). Só conta com o que a
 // pessoa informou; nada aqui sugere dose.
 import type { Aplicacao, Frasco, ItemProtocolo, UnidadeDose } from './tipos.ts'
-import { concentracaoDoFrasco, dataLimite, paraMg, saldoFrasco, volumeDaDoseMl } from './calculos.ts'
+import { concentracaoDoFrasco, dataLimite, fmtNum, paraMg, saldoFrasco, volumeDaDoseMl } from './calculos.ts'
+import { t } from '../i18n.ts'
 
 /** Frasco em uso (fechado ou reconstituído) que ainda tem saldo. */
 export function frascoUsavel(f: Frasco, aplicacoes: Aplicacao[]): boolean {
@@ -102,12 +103,12 @@ export function estoqueDoItem(i: ItemProtocolo, frascos: Frasco[], aplicacoes: A
 /** Texto curto para o cartão: "Frasco: 12 doses restantes" (+ "e mais 1 frasco"). */
 /** `doses` pode vir de fora (contagem animada na tela); o padrão é o valor calculado. */
 export function resumoEstoque(e: EstoqueDoItem, doses: number | null = e.doses): string {
-  if (!e.frasco) return 'Sem frasco no estoque'
+  if (!e.frasco) return t('Sem frasco no estoque')
   const base =
     doses !== null
-      ? `Frasco: ${doses === 0 ? 'menos de 1 dose restante' : `${doses} dose${doses === 1 ? '' : 's'} restante${doses === 1 ? '' : 's'}`}`
+      ? t('Frasco: {x}', { x: doses === 0 ? t('menos de 1 dose restante') : doses === 1 ? t('1 dose restante') : t('{n} doses restantes', { n: doses }) })
       : e.mgRestante !== null
-        ? `Frasco: ${e.mgRestante.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mg restantes`
-        : 'Frasco no estoque'
-  return `${base}${e.vencido ? ' (passou da data)' : ''}${e.outros > 0 ? ` · mais ${e.outros} frasco${e.outros === 1 ? '' : 's'}` : ''}`
+        ? t('Frasco: {x}', { x: t('{n} mg restantes', { n: fmtNum(e.mgRestante, 2) }) })
+        : t('Frasco no estoque')
+  return `${base}${e.vencido ? ` (${t('passou da data')})` : ''}${e.outros > 0 ? ` · ${e.outros === 1 ? t('mais 1 frasco') : t('mais {n} frascos', { n: e.outros })}` : ''}`
 }

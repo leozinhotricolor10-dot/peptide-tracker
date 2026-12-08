@@ -12,6 +12,7 @@ import { PedidoAvisos, aceiteValido } from './telas/inicio.tsx'
 import { EVENTO_HORA_DOSE, iniciarAgendador } from './sistema/avisos.ts'
 import type { Slot } from './dominio/agenda.ts'
 import { nomeSubstancia } from './dominio/nomes.ts'
+import { IDIOMA_DO_APARELHO, definirIdioma, idioma, t } from './i18n.ts'
 
 /** Rotas que funcionam sem aceite do aviso. */
 // /restaurar fica de fora: restaurar só depois do aceite (o backup nunca traz o aceite).
@@ -58,15 +59,15 @@ function Faixas() {
       {!online && (
         <div role="status" className="sticky top-0 z-30 flex items-center gap-2 bg-sup2 px-4 py-3 pt-[max(12px,env(safe-area-inset-top))] text-sm">
           <IcoNuvemOff tam={20} className="shrink-0 text-fraco" />
-          <span><b>Sem internet</b> · tudo continua funcionando e salvo no aparelho</span>
+          <span><b>{t('Sem internet')}</b> {t('· tudo continua funcionando e salvo no aparelho')}</span>
         </div>
       )}
       {sw.disponivel && !depois && (
         <div role="status" className="fixed inset-x-0 bottom-[96px] z-40 flex justify-center px-4">
           <div className="flex w-full max-w-[448px] items-center gap-2 rounded-xl border border-linha bg-sup p-2 pl-4">
-            <span className="flex flex-1 flex-col"><b className="text-sm">Nova versão disponível</b><span className="text-sm text-fraco">Seus dados não mudam.</span></span>
-            <button type="button" className="btn-texto text-suave" onClick={() => setDepois(true)}>Depois</button>
-            <button type="button" className="btn-primario-curto" onClick={sw.atualizar}>Atualizar</button>
+            <span className="flex flex-1 flex-col"><b className="text-sm">{t('Nova versão disponível')}</b><span className="text-sm text-fraco">{t('Seus dados não mudam.')}</span></span>
+            <button type="button" className="btn-texto text-suave" onClick={() => setDepois(true)}>{t('Depois|adiar')}</button>
+            <button type="button" className="btn-primario-curto" onClick={sw.atualizar}>{t('Atualizar')}</button>
           </div>
         </div>
       )}
@@ -84,11 +85,11 @@ function EspacoCheio() {
   }, [])
   if (!aberto) return null
   return (
-    <Dialogo titulo="Não deu para salvar" aoFechar={() => setAberto(false)} icone={<IcoAlerta className="text-aviso" tam={28} />}>
-      <p className="m-0 text-sm text-suave">O espaço do app neste aparelho acabou. Nada do que já estava salvo foi perdido.</p>
-      <p className="m-0 text-sm text-suave">As fotos são o que mais ocupa. Faça um backup e depois apague fotos antigas, ou libere espaço no aparelho.</p>
-      <button type="button" className="btn-primario" onClick={() => { setAberto(false); nav('/ajustes/backup') }}>Fazer backup</button>
-      <button type="button" className="btn-secundario" onClick={() => { setAberto(false); nav('/peso/fotos') }}>Ver fotos</button>
+    <Dialogo titulo={t('Não deu para salvar')} aoFechar={() => setAberto(false)} icone={<IcoAlerta className="text-aviso" tam={28} />}>
+      <p className="m-0 text-sm text-suave">{t('O espaço do app neste aparelho acabou. Nada do que já estava salvo foi perdido.')}</p>
+      <p className="m-0 text-sm text-suave">{t('As fotos são o que mais ocupa. Faça um backup e depois apague fotos antigas, ou libere espaço no aparelho.')}</p>
+      <button type="button" className="btn-primario" onClick={() => { setAberto(false); nav('/ajustes/backup') }}>{t('Fazer backup')}</button>
+      <button type="button" className="btn-secundario" onClick={() => { setAberto(false); nav('/peso/fotos') }}>{t('Ver fotos')}</button>
     </Dialogo>
   )
 }
@@ -100,7 +101,7 @@ function AvisoNoApp() {
   useEffect(() => {
     const f = (e: Event) => {
       const s = (e as CustomEvent<Slot>).detail
-      if (document.visibilityState === 'visible' && base) toast({ tipo: 'info', titulo: 'Hora do seu registro', texto: `${nomeSubstancia(s.substanciaId, base.subs)} · ${s.horario}` })
+      if (document.visibilityState === 'visible' && base) toast({ tipo: 'info', titulo: t('Hora do seu registro'), texto: `${nomeSubstancia(s.substanciaId, base.subs)} · ${s.horario}` })
     }
     window.addEventListener(EVENTO_HORA_DOSE, f)
     return () => window.removeEventListener(EVENTO_HORA_DOSE, f)
@@ -110,15 +111,15 @@ function AvisoNoApp() {
 
 function Abas() {
   const itens = [
-    { to: '/hoje', t: 'Hoje', I: IcoHoje },
-    { to: '/protocolos', t: 'Protocolos', I: IcoProtocolos },
-    { to: '/peso', t: 'Peso', I: IcoPeso },
-    { to: '/estoque', t: 'Estoque', I: IcoEstoque },
+    { to: '/hoje', nome: t('Hoje'), I: IcoHoje },
+    { to: '/protocolos', nome: t('Protocolos'), I: IcoProtocolos },
+    { to: '/peso', nome: t('Peso'), I: IcoPeso },
+    { to: '/estoque', nome: t('Estoque'), I: IcoEstoque },
   ]
   const { pathname } = useLocation()
   const ativa = Math.max(0, itens.findIndex((x) => x.to === pathname))
   return (
-    <nav aria-label="Navegação principal" className="vt-abas fixed inset-x-0 bottom-0 z-20 border-t border-linha bg-sup">
+    <nav aria-label={t('Navegação principal')} className="vt-abas fixed inset-x-0 bottom-0 z-20 border-t border-linha bg-sup">
       <div className="relative mx-auto grid max-w-[480px] grid-cols-4 gap-1 px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]">
         {/* fundo da aba escolhida: um só, desliza de uma aba para a outra (só transform) */}
         <span
@@ -126,12 +127,12 @@ function Abas() {
           className="aba-indicador absolute top-2 left-3 h-[56px] rounded-xl bg-selecionado"
           style={{ width: 'calc((100% - 1.5rem - 0.75rem) / 4)', transform: `translateX(calc(${ativa} * (100% + 0.25rem)))` }}
         />
-        {itens.map(({ to, t, I }) => (
+        {itens.map(({ to, nome, I }) => (
           <NavLink key={to} to={to} className={({ isActive }) => `relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl ${isActive ? 'text-acento' : 'text-fraco'}`}>
             {({ isActive }) => (
               <>
                 <I tam={20} />
-                <span className={`text-mini ${isActive ? 'font-medium' : 'font-medium'}`}>{t}</span>
+                <span className={`text-mini ${isActive ? 'font-medium' : 'font-medium'}`}>{nome}</span>
               </>
             )}
           </NavLink>
@@ -161,6 +162,7 @@ function Marca() {
 
 export function Raiz() {
   const aceite = useConfig('aceite')
+  const escolhido = useConfig('idioma')
   const ok = aceiteValido(aceite.valor)
   const loc = useLocation()
   useEffect(() => {
@@ -172,12 +174,15 @@ export function Raiz() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [loc.pathname])
-  if (!aceite.carregado) return <Carregando />
+  if (!aceite.carregado || !escolhido.carregado) return <Carregando />
+  // antes de desenhar: as telas leem o idioma na hora de montar o texto
+  definirIdioma(escolhido.valor ?? IDIOMA_DO_APARELHO)
   const publica = PUBLICAS.some((p) => loc.pathname.startsWith(p))
   if (!ok && !publica) return <Navigate to="/boas-vindas" replace />
   const comAbas = ABAS.includes(loc.pathname)
   return (
-    <ToastProvider alto={comAbas}>
+    // key: trocar o idioma remonta as telas (os elementos das rotas não mudam e não redesenhariam sozinhos)
+    <ToastProvider key={idioma()} alto={comAbas}>
       <DoseUIProvider>
         <Faixas />
         {comAbas && <Marca />}
@@ -207,14 +212,14 @@ export function ErroGeral(): ReactNode {
   const banco = erro instanceof Error && /IndexedDB|Database|Dexie|MissingAPI|InvalidState|Open/i.test(`${erro.name} ${erro.message}`)
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center gap-4 px-5 text-center">
-      <h1 className="text-2xl font-semibold">Algo deu errado</h1>
+      <h1 className="text-2xl font-semibold">{t('Algo deu errado')}</h1>
       <p className="m-0 text-sm leading-relaxed text-suave">
         {banco
-          ? 'O navegador não deixou o app abrir o armazenamento deste aparelho. Isso acontece em janela anônima ou com dados do site bloqueados. Abra numa janela normal.'
-          : 'Seus dados continuam salvos neste aparelho. Recarregue o app para continuar.'}
+          ? t('O navegador não deixou o app abrir o armazenamento deste aparelho. Isso acontece em janela anônima ou com dados do site bloqueados. Abra numa janela normal.')
+          : t('Seus dados continuam salvos neste aparelho. Recarregue o app para continuar.')}
       </p>
-      <button type="button" className="btn-primario" onClick={() => window.location.reload()}>Recarregar</button>
-      <a href="#/hoje" className="btn-texto" onClick={() => setTimeout(() => window.location.reload(), 0)}>Ir para Hoje</a>
+      <button type="button" className="btn-primario" onClick={() => window.location.reload()}>{t('Recarregar')}</button>
+      <a href="#/hoje" className="btn-texto" onClick={() => setTimeout(() => window.location.reload(), 0)}>{t('Ir para Hoje')}</a>
     </div>
   )
 }
@@ -225,7 +230,7 @@ function FalhaSilenciosa() {
   useEffect(() => {
     const f = (e: PromiseRejectionEvent) => {
       if (ehCotaCheia(e.reason)) return // já tratado por EspacoCheio
-      toast({ tipo: 'info', titulo: 'Algo não deu certo', texto: mensagemDeErro(e.reason) })
+      toast({ tipo: 'info', titulo: t('Algo não deu certo'), texto: mensagemDeErro(e.reason) })
     }
     window.addEventListener('unhandledrejection', f)
     return () => window.removeEventListener('unhandledrejection', f)
@@ -236,8 +241,8 @@ function FalhaSilenciosa() {
 export function NaoEncontrada(): ReactNode {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col items-center justify-center gap-4 px-5 text-center">
-      <h1 className="text-2xl font-semibold">Página não encontrada</h1>
-      <Link to="/hoje" className="btn-primario">Ir para Hoje</Link>
+      <h1 className="text-2xl font-semibold">{t('Página não encontrada')}</h1>
+      <Link to="/hoje" className="btn-primario">{t('Ir para Hoje')}</Link>
     </div>
   )
 }

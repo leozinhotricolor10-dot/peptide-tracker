@@ -2,6 +2,7 @@
 // e a régua graduada das barras de saldo do frasco. Só desenham o número que já veio da conta feita
 // com o que a pessoa digitou; nunca sugerem dose.
 import { fmtNum, UNIDADES_POR_ML } from './calculos.ts'
+import { t } from '../i18n.ts'
 
 /** Seringa de insulina desenhada: 100 unidades (1 mL). */
 export const CAPACIDADE_SERINGA = UNIDADES_POR_ML
@@ -29,8 +30,8 @@ export function posicaoNaSeringa(conta: { unidades?: number | null; ml?: number 
   const fracao = Math.min(1, unidades / CAPACIDADE_SERINGA)
   const n = fmtNum(Math.round(unidades * 100) / 100)
   const rotulo = acima
-    ? `Seringa de insulina de ${CAPACIDADE_SERINGA} unidades. A conta deu ${n} unidades, mais que a seringa inteira`
-    : `Seringa de insulina de ${CAPACIDADE_SERINGA} unidades, marcada em ${n} de ${CAPACIDADE_SERINGA}`
+    ? t('Seringa de insulina de {cap} unidades. A conta deu {n} unidades, mais que a seringa inteira', { cap: CAPACIDADE_SERINGA, n })
+    : t('Seringa de insulina de {cap} unidades, marcada em {n} de {cap}', { cap: CAPACIDADE_SERINGA, n })
   return { unidades, fracao, acima, rotulo }
 }
 

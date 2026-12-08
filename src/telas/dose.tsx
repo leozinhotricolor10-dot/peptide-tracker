@@ -18,6 +18,7 @@ import { useToast } from '../ui/toast.tsx'
 import { BotaoAcao } from '../ui/acao.tsx'
 import { mensagemDeErro, novoId } from '../dados/repo.ts'
 import { comOtimismo, marcarRecente, vibrar } from '../ui/movimento.ts'
+import { t, tSe } from '../i18n.ts'
 
 type Pedido =
   | { tipo: 'registrar'; itemId: string; slot?: Slot; outroHorario?: boolean }
@@ -41,7 +42,7 @@ function paraInputLocal(d: Date): string {
 
 export function descreverFrasco(f: Frasco, base: Base): string {
   const nome = nomeSubstancia(f.substanciaId, base.subs)
-  const quando = f.status === 'reconstituido' && f.reconstituidoEm ? `aberto em ${dataCurta(f.reconstituidoEm)}` : f.status === 'fechado' ? 'fechado' : f.status
+  const quando = f.status === 'reconstituido' && f.reconstituidoEm ? t('aberto em {data}', { data: dataCurta(f.reconstituidoEm) }) : f.status === 'fechado' ? t('fechado') : tSe(f.status)
   return `${nomeComMg(nome, f.mgTotal)} · ${quando}`
 }
 
@@ -107,7 +108,7 @@ function Registrar({
   const subId = edicao?.substanciaId ?? item?.substanciaId
   const sub = subId ? base.subs.get(subId) : undefined
   const blend = sub?.tipo === 'blend'
-  const nome = sub?.nome ?? 'Dose'
+  const nome = sub?.nome ?? t('Dose')
   const frascos = base.frascos.filter((f) => f.substanciaId === subId && (f.status === 'fechado' || f.status === 'reconstituido' || f.id === edicao?.frascoId))
 
   const ultimo = useMemo(
@@ -157,10 +158,10 @@ function Registrar({
 
   const salvar = async (ignorarVencido = vencidoOk) => {
     const dose = lerNumero(doseTxt)
-    if (dose === null || dose <= 0) return setErro(erroNumero(doseTxt, 'Informe a dose aplicada (número maior que zero).'))
+    if (dose === null || dose <= 0) return setErro(erroNumero(doseTxt, t('Informe a dose aplicada (número maior que zero).')))
     const d = new Date(quando)
-    if (!quando || Number.isNaN(d.getTime())) return setErro('Informe a data e a hora.')
-    if (d.getTime() > Date.now() + 5 * 60000) return setErro('O horário não pode ser no futuro. Confira a data e a hora.')
+    if (!quando || Number.isNaN(d.getTime())) return setErro(t('Informe a data e a hora.'))
+    if (d.getTime() > Date.now() + 5 * 60000) return setErro(t('O horário não pode ser no futuro. Confira a data e a hora.'))
     if (vencido && !ignorarVencido) return setDialogo('vencido')
     if (salvando) return
     setSalvando(true)
@@ -192,7 +193,7 @@ function Registrar({
           if (!edicao) marcarRecente(id)
           toast({
             festa: !edicao,
-            titulo: edicao ? 'Registro atualizado' : 'Dose registrada',
+            titulo: edicao ? t('Registro atualizado') : t('Dose registrada'),
             texto: `${nome} · ${horaDe(d)}`,
             desfazer: edicao
               ? async () => {
@@ -209,7 +210,7 @@ function Registrar({
         falhou: (e) => {
           setSalvando(false)
           setErro(mensagemDeErro(e))
-          toast({ tipo: 'erro', titulo: edicao ? 'Não deu para atualizar' : 'Não deu para registrar a dose', texto: 'Nada foi salvo. O motivo está na folha.' })
+          toast({ tipo: 'erro', titulo: edicao ? t('Não deu para atualizar') : t('Não deu para registrar a dose'), texto: t('Nada foi salvo. O motivo está na folha.') })
         },
       },
     )
@@ -226,32 +227,32 @@ function Registrar({
     const outro = frascos.find((f) => f.id !== frascoSel?.id && frascoComSaldo(f, base))
     if (outro) {
       setFrascoId(outro.id)
-      toast({ tipo: 'info', titulo: 'Frasco marcado como acabado', texto: 'Selecionamos outro frasco com saldo' })
+      toast({ tipo: 'info', titulo: t('Frasco marcado como acabado'), texto: t('Selecionamos outro frasco com saldo') })
     } else {
       setFrascoId('')
       setDialogo('sem-saldo')
     }
   }
 
-  const titulo = edicao ? 'Editar registro' : 'Registrar dose'
-  const sub2 = `${nome}${slot ? ` · dose das ${slot.horario}` : edicao?.previsto ? ` · dose das ${edicao.previsto.slice(11)}` : ''}`
+  const titulo = edicao ? t('Editar registro') : t('Registrar dose')
+  const sub2 = `${nome}${slot ? ' · ' + t('dose das {hora}', { hora: slot.horario }) : edicao?.previsto ? ' · ' + t('dose das {hora}', { hora: edicao.previsto.slice(11) }) : ''}`
 
   return (
     <>
       <Sheet titulo={titulo} sub={sub2} aoFechar={fechar}>
-        {blend && <Nota>Blend cadastrado por você. Os componentes ficam no cadastro do blend.</Nota>}
+        {blend && <Nota>{t('Blend cadastrado por você. Os componentes ficam no cadastro do blend.')}</Nota>}
         {/* Um embaixo do outro: lado a lado, o campo de data e hora espremia a dose (o número sumia em 390 px). */}
         <div className="grid grid-cols-1 gap-3">
           <label className="rotulo">
-            Horário
+            {t('Horário')}
             <input type="datetime-local" className="campo" value={quando} onChange={(e) => setQuando(e.target.value)} />
           </label>
           <div className="rotulo">
-            <label htmlFor="dose-valor">{blend ? 'Dose do blend' : 'Dose aplicada'}</label>
+            <label htmlFor="dose-valor">{blend ? t('Dose do blend') : t('Dose aplicada')}</label>
             <div className="flex gap-2">
               <input id="dose-valor" inputMode="decimal" className="campo min-w-0" value={doseTxt} onChange={(e) => { setDoseTxt(e.target.value); setErro('') }} />
-              <select aria-label="Unidade" className="campo w-auto shrink-0 px-2 text-sm" value={unidade} onChange={(e) => setUnidade(e.target.value as UnidadeDose)}>
-                {UNIDADES.map((u) => <option key={u} value={u}>{u}</option>)}
+              <select aria-label={t('Unidade')} className="campo w-auto shrink-0 px-2 text-sm" value={unidade} onChange={(e) => setUnidade(e.target.value as UnidadeDose)}>
+                {UNIDADES.map((u) => <option key={u} value={u}>{tSe(u)}</option>)}
               </select>
             </div>
           </div>
@@ -259,39 +260,39 @@ function Registrar({
         {erro && <p role="alert" className="m-0 text-sm font-medium text-erro">{erro}</p>}
         {du && <Seringa d={du} troca={troca} atalho={atalhoDiluicao} />}
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 text-sm font-medium text-fraco">Local da aplicação <span className="font-medium">(opcional)</span></legend>
-          <Chips rotulo="Local da aplicação" opcoes={LOCAIS.map((l) => ({ v: l, t: l }))} valor={local} aoMudar={(v) => setLocal(local === v ? undefined : v)} />
+          <legend className="mb-2 text-sm font-medium text-fraco">{t('Local da aplicação')} <span className="font-medium">{t('(opcional)')}</span></legend>
+          <Chips rotulo={t('Local da aplicação')} opcoes={LOCAIS.map((l) => ({ v: l, t: tSe(l) }))} valor={local} aoMudar={(v) => setLocal(local === v ? undefined : v)} />
           {ultimo?.local && (
             <span className="text-sm text-fraco">
-              Último registrado: {ultimo.local.toLowerCase()}, {diaRelativo(diaDe(new Date(ultimo.dataHora)), hojeStr()).toLowerCase()} {horaDe(new Date(ultimo.dataHora))}.
+              {t('Último registrado:')} {tSe(ultimo.local).toLowerCase()}, {diaRelativo(diaDe(new Date(ultimo.dataHora)), hojeStr()).toLowerCase()} {horaDe(new Date(ultimo.dataHora))}.
             </span>
           )}
         </fieldset>
         <label className="rotulo">
-          Frasco usado
+          {t('Frasco usado')}
           <select className="campo text-sm font-medium" value={frascoId} onChange={(e) => { setFrascoId(e.target.value); setVencidoOk(false) }}>
-            <option value="">Sem frasco ligado</option>
+            <option value="">{t('Sem frasco ligado')}</option>
             {frascos.map((f) => <option key={f.id} value={f.id}>{descreverFrasco(f, base)}</option>)}
           </select>
         </label>
-        {vencido && <p className="m-0 flex items-center gap-2 text-sm font-medium text-aviso"><IcoAlerta tam={16} /> Este frasco passou da data informada ({dataBr(limite!)}).</p>}
-        {!edicao && <button type="button" className="link -mt-2 self-start" onClick={frascoAcabou}>{frascoSel ? 'Frasco acabou?' : frascos.length ? 'Nenhum frasco com saldo?' : 'Cadastrar frasco'}</button>}
+        {vencido && <p className="m-0 flex items-center gap-2 text-sm font-medium text-aviso"><IcoAlerta tam={16} /> {t('Este frasco passou da data informada ({data}).', { data: dataBr(limite!) })}</p>}
+        {!edicao && <button type="button" className="link -mt-2 self-start" onClick={frascoAcabou}>{frascoSel ? t('Frasco acabou?') : frascos.length ? t('Nenhum frasco com saldo?') : t('Cadastrar frasco')}</button>}
         <label className="rotulo">
-          <span>Observação <span className="font-medium">(opcional)</span></span>
-          <textarea rows={2} className="campo h-auto py-3 text-sm font-medium" placeholder="Como foi, algo a lembrar" value={obs} onChange={(e) => setObs(e.target.value)} />
+          <span>{t('Observação')} <span className="font-medium">{t('(opcional)')}</span></span>
+          <textarea rows={2} className="campo h-auto py-3 text-sm font-medium" placeholder={t('Como foi, algo a lembrar')} value={obs} onChange={(e) => setObs(e.target.value)} />
         </label>
-        {blend && <p className="m-0 text-sm text-fraco">Fica registrada a dose do blend como você informou. O app não divide por componente.</p>}
-        <button type="button" className="btn-primario" onClick={() => salvar()}>Salvar registro</button>
-        {slot && !edicao && <button type="button" className="btn-texto -mt-2" onClick={() => trocar({ tipo: 'pular', slot })}>Não fiz esta dose</button>}
+        {blend && <p className="m-0 text-sm text-fraco">{t('Fica registrada a dose do blend como você informou. O app não divide por componente.')}</p>}
+        <button type="button" className="btn-primario" onClick={() => salvar()}>{t('Salvar registro')}</button>
+        {slot && !edicao && <button type="button" className="btn-texto -mt-2" onClick={() => trocar({ tipo: 'pular', slot })}>{t('Não fiz esta dose')}</button>}
       </Sheet>
       {dialogo === 'sem-saldo' && (
-        <Dialogo titulo={base.frascos.some((f) => f.substanciaId === subId) ? `Nenhum frasco de ${nome} com saldo` : `Nenhum frasco de ${nome} cadastrado`} aoFechar={() => setDialogo(null)}>
+        <Dialogo titulo={base.frascos.some((f) => f.substanciaId === subId) ? t('Nenhum frasco de {nome} com saldo', { nome }) : t('Nenhum frasco de {nome} cadastrado', { nome })} aoFechar={() => setDialogo(null)}>
           <p className="m-0 text-base leading-relaxed text-suave">
-            {base.frascos.some((f) => f.substanciaId === subId) ? 'Pelos seus registros, o último frasco acabou. ' : ''}Você pode cadastrar um frasco ou registrar a dose sem ligar a um frasco.
+            {base.frascos.some((f) => f.substanciaId === subId) ? t('Pelos seus registros, o último frasco acabou.') + ' ' : ''}{t('Você pode cadastrar um frasco ou registrar a dose sem ligar a um frasco.')}
           </p>
-          <button type="button" className="btn-primario" onClick={() => { fechar(); nav(`/estoque/frasco/novo?sub=${subId}`) }}>Cadastrar frasco</button>
-          <button type="button" className="btn-secundario" onClick={() => { setDialogo(null); void salvar() }}>Registrar sem frasco</button>
-          <button type="button" className="btn-texto" onClick={() => setDialogo(null)}>Voltar</button>
+          <button type="button" className="btn-primario" onClick={() => { fechar(); nav(`/estoque/frasco/novo?sub=${subId}`) }}>{t('Cadastrar frasco')}</button>
+          <button type="button" className="btn-secundario" onClick={() => { setDialogo(null); void salvar() }}>{t('Registrar sem frasco')}</button>
+          <button type="button" className="btn-texto" onClick={() => setDialogo(null)}>{t('Voltar')}</button>
         </Dialogo>
       )}
       {dialogo === 'vencido' && frascoSel && (
@@ -301,7 +302,7 @@ function Registrar({
           aoFechar={() => setDialogo(null)}
           manter={() => { setVencidoOk(true); setDialogo(null); void salvar(true) }}
           descartado={() => { setFrascoId(''); setDialogo(null) }}
-          rotuloManter="Usar mesmo assim e salvar"
+          rotuloManter={t('Usar mesmo assim e salvar')}
         />
       )}
     </>
@@ -315,31 +316,31 @@ function Registrar({
  */
 function Seringa({ d, troca, atalho }: { d: DoseUn; troca: MudancaUnidades | null; atalho?: string }) {
   if (d.unidades === null || d.ml === null) {
-    return atalho ? <Link to={atalho} className="link -mt-1 self-start">Informe a diluição para ver as unidades</Link> : null
+    return atalho ? <Link to={atalho} className="link -mt-1 self-start">{t('Informe a diluição para ver as unidades')}</Link> : null
   }
   const doseTxt = fmtDose(d.valor, d.unidade)
   return (
     <div aria-live="polite" data-seringa="" className="flex flex-col gap-2 rounded-xl border border-borda bg-sup2 px-4 py-3">
-      <span className="text-sm font-medium text-fraco">{doseTxt} {equivale(d.valor)} a</span>
+      <span className="text-sm font-medium text-fraco">{doseTxt} {equivale(d.valor)}</span>
       <b className="text-figura leading-tight font-medium">{fmtUnidadesExtenso(d.unidades)}</b>
-      <span className="text-sm leading-snug text-suave">na seringa ({fmtNum(d.ml)} mL) · seringa de insulina de {UNIDADES_POR_ML} unidades por mL</span>
+      <span className="text-sm leading-snug text-suave">{t('na seringa ({ml} mL) · seringa de insulina de {n} unidades por mL', { ml: fmtNum(d.ml), n: UNIDADES_POR_ML })}</span>
       <SeringaDesenho unidades={d.unidades} />
       {troca && (
         <p className="caixa-aviso m-0 px-3 py-2 text-sm font-medium">
-          {troca.frascoNovo ? 'Frasco novo' : 'A diluição do frasco mudou'}: agora a mesma dose equivale a {fmtUnidadesExtenso(troca.agora)} (antes {fmtNum(troca.antes)}).
+          {troca.frascoNovo ? t('Frasco novo') : t('A diluição do frasco mudou')}{t(': agora a mesma dose equivale a {agora} (antes {antes}).', { agora: fmtUnidadesExtenso(troca.agora), antes: fmtNum(troca.antes) })}
         </p>
       )}
       {d.marca !== null && (
         <p className="m-0 text-base leading-relaxed text-suave">
-          O número exato fica entre duas marcas. Na marca mais próxima, de <b className="text-texto">{d.marca} unidades</b>
-          {d.doseDaMarca !== null ? <>, ficam <b className="text-texto">{fmtDose(d.doseDaMarca, d.unidade)}</b> (e não {doseTxt})</> : ''}.
+          {t('O número exato fica entre duas marcas. Na marca mais próxima, de')} <b className="text-texto">{t('{n} unidades', { n: d.marca })}</b>
+          {d.doseDaMarca !== null ? <>{t(', ficam')} <b className="text-texto">{fmtDose(d.doseDaMarca, d.unidade)}</b> {t('(e não {dose})', { dose: doseTxt })}</> : ''}.
         </p>
       )}
       {d.abaixoDaMenorMarca && (
-        <p className="caixa-aviso m-0 px-3 py-2 text-sm font-medium">Menos de meia unidade: a seringa de insulina não tem marca para isso. Confira os números.</p>
+        <p className="caixa-aviso m-0 px-3 py-2 text-sm font-medium">{t('Menos de meia unidade: a seringa de insulina não tem marca para isso. Confira os números.')}</p>
       )}
       {d.acimaDaSeringa && (
-        <p className="caixa-aviso m-0 px-3 py-2 text-sm font-medium">Passa de {UNIDADES_POR_ML} unidades: não cabe de uma vez numa seringa de 1 mL. Confira os números.</p>
+        <p className="caixa-aviso m-0 px-3 py-2 text-sm font-medium">{t('Passa de {n} unidades: não cabe de uma vez numa seringa de 1 mL. Confira os números.', { n: UNIDADES_POR_ML })}</p>
       )}
     </div>
   )
@@ -352,7 +353,7 @@ export function FrascoVencido({
   aoFechar,
   manter,
   descartado,
-  rotuloManter = 'Manter na lista',
+  rotuloManter = t('Manter na lista'),
 }: {
   frasco: Frasco
   base: Base
@@ -367,25 +368,25 @@ export function FrascoVencido({
   const s = saldoFrasco(frasco, base.aplicacoes)
   const nome = nomeSubstancia(frasco.substanciaId, base.subs)
   return (
-    <Dialogo titulo={passou ? `Frasco de ${nome} passou da data` : `Frasco de ${nome} vence em breve`} aoFechar={aoFechar} icone={<IcoAlerta className="text-aviso" tam={28} />}>
+    <Dialogo titulo={passou ? t('Frasco de {nome} passou da data', { nome }) : t('Frasco de {nome} vence em breve', { nome })} aoFechar={aoFechar} icone={<IcoAlerta className="text-aviso" tam={28} />}>
       <p className="m-0 text-base leading-relaxed text-suave">
-        Você informou usar até <b className="text-texto">{limite ? dataBr(limite) : '—'}</b>.
-        {s.mlRestante !== null ? ` Restam cerca de ${fmtNum(s.mlRestante, 2)} mL pelos registros.` : ` Restam cerca de ${fmtNum(s.mgRestante, 3)} mg pelos registros.`}
+        {t('Você informou usar até')} <b className="text-texto">{limite ? dataBr(limite) : '—'}</b>.
+        {' '}{s.mlRestante !== null ? t('Restam cerca de {n} mL pelos registros.', { n: fmtNum(s.mlRestante, 2) }) : t('Restam cerca de {n} mg pelos registros.', { n: fmtNum(s.mgRestante, 3) })}
       </p>
-      <p className="m-0 text-base leading-relaxed text-suave">O que fazer com ele é decisão sua. Marcar como descartado tira o frasco da lista de uso.</p>
+      <p className="m-0 text-base leading-relaxed text-suave">{t('O que fazer com ele é decisão sua. Marcar como descartado tira o frasco da lista de uso.')}</p>
       <BotaoAcao
         className="btn-primario"
-        ocupadoTexto="Gravando…"
+        ocupadoTexto={t('Gravando…')}
         acao={async () => {
           await repo.statusFrasco(frasco.id, 'descartado')
           descartado?.()
           aoFechar()
         }}
       >
-        Marcar como descartado
+        {t('Marcar como descartado')}
       </BotaoAcao>
       <button type="button" className="btn-secundario" onClick={manter}>{rotuloManter}</button>
-      <button type="button" className="btn-texto" onClick={() => { aoFechar(); nav(`/estoque/frasco/${frasco.id}`) }}>Corrigir a data</button>
+      <button type="button" className="btn-texto" onClick={() => { aoFechar(); nav(`/estoque/frasco/${frasco.id}`) }}>{t('Corrigir a data')}</button>
     </Dialogo>
   )
 }
@@ -393,13 +394,13 @@ export function FrascoVencido({
 function Atrasada({ base, slot, fechar, trocar }: { base: Base; slot: Slot; fechar: () => void; trocar: (p: Pedido) => void }) {
   const nome = nomeSubstancia(slot.substanciaId, base.subs)
   return (
-    <Sheet titulo="Ainda não registrada" sub={`${nome} · prevista ${slot.dia === hojeStr() ? '' : diaRelativo(slot.dia, hojeStr()).toLowerCase() + ' '}às ${slot.horario}`} aoFechar={fechar}>
-      <span className="text-sm text-suave">Dose cadastrada: <b className="text-texto">{textoDoItem(base, slot.itemId)}</b></span>
-      <span className="text-sm font-medium">O que aconteceu com esta dose?</span>
-      <button type="button" className="btn-primario" onClick={() => trocar({ tipo: 'registrar', itemId: slot.itemId, slot })}>Fiz agora</button>
-      <button type="button" className="btn-secundario" onClick={() => trocar({ tipo: 'registrar', itemId: slot.itemId, slot, outroHorario: true })}>Fiz, mas em outro horário</button>
-      <button type="button" className="btn-neutro" onClick={() => trocar({ tipo: 'pular', slot })}>Não fiz</button>
-      <p className="m-0 text-sm text-fraco">O app não decide nada por você. Ele só guarda o que você informar.</p>
+    <Sheet titulo={t('Ainda não registrada')} sub={`${nome} · ${slot.dia === hojeStr() ? t('prevista às {hora}', { hora: slot.horario }) : t('prevista {dia} às {hora}', { dia: diaRelativo(slot.dia, hojeStr()).toLowerCase(), hora: slot.horario })}`} aoFechar={fechar}>
+      <span className="text-sm text-suave">{t('Dose cadastrada:')} <b className="text-texto">{textoDoItem(base, slot.itemId)}</b></span>
+      <span className="text-sm font-medium">{t('O que aconteceu com esta dose?')}</span>
+      <button type="button" className="btn-primario" onClick={() => trocar({ tipo: 'registrar', itemId: slot.itemId, slot })}>{t('Fiz agora')}</button>
+      <button type="button" className="btn-secundario" onClick={() => trocar({ tipo: 'registrar', itemId: slot.itemId, slot, outroHorario: true })}>{t('Fiz, mas em outro horário')}</button>
+      <button type="button" className="btn-neutro" onClick={() => trocar({ tipo: 'pular', slot })}>{t('Não fiz')}</button>
+      <p className="m-0 text-sm text-fraco">{t('O app não decide nada por você. Ele só guarda o que você informar.')}</p>
     </Sheet>
   )
 }
@@ -410,17 +411,17 @@ function Pular({ base, slot, fechar, trocar }: { base: Base; slot: Slot; fechar:
   const item = base.itens.find((i) => i.id === slot.itemId)
   const nome = nomeSubstancia(slot.substanciaId, base.subs)
   return (
-    <Sheet titulo="Marcar como não feita" aoFechar={fechar}>
+    <Sheet titulo={t('Marcar como não feita')} aoFechar={fechar}>
       <p className="m-0 text-base leading-relaxed text-suave">
-        {nome} · {slot.horario}. Fica no histórico como “não feita” e o lembrete desta dose para.
+        {nome} · {slot.horario}. {t('Fica no histórico como “não feita” e o lembrete desta dose para.')}
       </p>
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 text-sm font-medium text-fraco">Motivo (opcional)</legend>
-        <Chips rotulo="Motivo" opcoes={MOTIVOS.map((m) => ({ v: m, t: m }))} valor={motivo} aoMudar={(v) => setMotivo(motivo === v ? undefined : v)} />
+        <legend className="mb-2 text-sm font-medium text-fraco">{t('Motivo (opcional)')}</legend>
+        <Chips rotulo={t('Motivo')} opcoes={MOTIVOS.map((m) => ({ v: m, t: tSe(m) }))} valor={motivo} aoMudar={(v) => setMotivo(motivo === v ? undefined : v)} />
       </fieldset>
       <BotaoAcao
         className="btn-primario"
-        ocupadoTexto="Gravando…"
+        ocupadoTexto={t('Gravando…')}
         acao={async () => {
           const ap = await repo.registrarAplicacao({
             protocoloId: slot.protocoloId,
@@ -434,12 +435,12 @@ function Pular({ base, slot, fechar, trocar }: { base: Base; slot: Slot; fechar:
             motivo,
           })
           fechar()
-          toast({ tipo: 'info', titulo: 'Marcada como não feita', texto: `${nome} · ${slot.horario}`, desfazer: async () => { await repo.apagarAplicacao(ap.id) } })
+          toast({ tipo: 'info', titulo: t('Marcada como não feita'), texto: `${nome} · ${slot.horario}`, desfazer: async () => { await repo.apagarAplicacao(ap.id) } })
         }}
       >
-        Salvar como não feita
+        {t('Salvar como não feita')}
       </BotaoAcao>
-      <button type="button" className="btn-texto" onClick={() => trocar({ tipo: 'atrasada', slot })}>Voltar</button>
+      <button type="button" className="btn-texto" onClick={() => trocar({ tipo: 'atrasada', slot })}>{t('Voltar')}</button>
     </Sheet>
   )
 }
@@ -449,10 +450,10 @@ function Opcoes({ base, id, fechar, trocar }: { base: Base; id: string; fechar: 
   if (!ap) return null
   const d = new Date(ap.dataHora)
   return (
-    <Sheet titulo="Registro" sub={`${nomeSubstancia(ap.substanciaId, base.subs)} · ${dataCurta(diaDe(d))} às ${horaDe(d)}`} aoFechar={fechar}>
-      {ap.status === 'feita' && <button type="button" className="btn-secundario" onClick={() => trocar({ tipo: 'editar', aplicacaoId: id })}>Editar</button>}
-      <button type="button" className="btn-neutro text-erro" onClick={() => trocar({ tipo: 'apagar', aplicacaoId: id })}>Apagar registro</button>
-      <button type="button" className="btn-texto" onClick={fechar}>Cancelar</button>
+    <Sheet titulo={t('Registro')} sub={`${nomeSubstancia(ap.substanciaId, base.subs)} · ${t('{data} às {hora}', { data: dataCurta(diaDe(d)), hora: horaDe(d) })}`} aoFechar={fechar}>
+      {ap.status === 'feita' && <button type="button" className="btn-secundario" onClick={() => trocar({ tipo: 'editar', aplicacaoId: id })}>{t('Editar')}</button>}
+      <button type="button" className="btn-neutro text-erro" onClick={() => trocar({ tipo: 'apagar', aplicacaoId: id })}>{t('Apagar registro')}</button>
+      <button type="button" className="btn-texto" onClick={fechar}>{t('Cancelar')}</button>
     </Sheet>
   )
 }
@@ -464,24 +465,24 @@ function Apagar({ base, id, fechar, trocar }: { base: Base; id: string; fechar: 
   const d = new Date(ap.dataHora)
   const nome = nomeSubstancia(ap.substanciaId, base.subs)
   return (
-    <Dialogo titulo="Apagar este registro?" aoFechar={fechar}>
+    <Dialogo titulo={t('Apagar este registro?')} aoFechar={fechar}>
       <p className="m-0 text-base leading-relaxed text-suave">
-        <b className="text-texto">{nome} · {dataCurta(diaDe(d))} às {horaDe(d)} · {ap.status === 'feita' ? textoDoRegistro(base, ap) : 'não feita'}</b>
-        {ap.frascoId && ap.status === 'feita' && <><br />O saldo do frasco volta a contar esta dose.</>}
+        <b className="text-texto">{nome} · {t('{data} às {hora}', { data: dataCurta(diaDe(d)), hora: horaDe(d) })} · {ap.status === 'feita' ? textoDoRegistro(base, ap) : t('não feita')}</b>
+        {ap.frascoId && ap.status === 'feita' && <><br />{t('O saldo do frasco volta a contar esta dose.')}</>}
       </p>
       <BotaoAcao
         className="btn-perigo"
-        ocupadoTexto="Apagando…"
+        ocupadoTexto={t('Apagando…')}
         acao={async () => {
           const apagada = await repo.apagarAplicacao(id)
           fechar()
-          toast({ tipo: 'info', titulo: 'Registro apagado', texto: `${nome} · ${horaDe(d)}`, desfazer: apagada ? () => repo.restaurarAplicacao(apagada) : undefined })
+          toast({ tipo: 'info', titulo: t('Registro apagado'), texto: `${nome} · ${horaDe(d)}`, desfazer: apagada ? () => repo.restaurarAplicacao(apagada) : undefined })
         }}
       >
-        Apagar
+        {t('Apagar')}
       </BotaoAcao>
-      {ap.status === 'feita' && <button type="button" className="btn-secundario" onClick={() => trocar({ tipo: 'editar', aplicacaoId: id })}>Editar em vez de apagar</button>}
-      <button type="button" className="btn-texto" onClick={fechar}>Cancelar</button>
+      {ap.status === 'feita' && <button type="button" className="btn-secundario" onClick={() => trocar({ tipo: 'editar', aplicacaoId: id })}>{t('Editar em vez de apagar')}</button>}
+      <button type="button" className="btn-texto" onClick={fechar}>{t('Cancelar')}</button>
     </Dialogo>
   )
 }

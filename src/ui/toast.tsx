@@ -6,6 +6,7 @@ import { IcoAlerta, IcoInfo } from './icones.tsx'
 import { CheckAnimado } from './celebracao.tsx'
 import { mensagemDeErro } from '../dados/repo.ts'
 import { criarRelogio, decidirArraste, reduzirMovimento, vibrar, type Relogio } from './movimento.ts'
+import { t as tr } from '../i18n.ts'
 
 export interface ToastDados {
   titulo: string
@@ -90,7 +91,7 @@ function Aviso({ t, saindo, fechar, mostrar }: { t: Atual; saindo: boolean; fech
     try {
       await f?.()
     } catch (e) {
-      mostrar({ tipo: 'erro', titulo: 'Não deu para desfazer', texto: mensagemDeErro(e) })
+      mostrar({ tipo: 'erro', titulo: tr('Não deu para desfazer'), texto: mensagemDeErro(e) })
     }
   }
 
@@ -166,7 +167,7 @@ function Aviso({ t, saindo, fechar, mostrar }: { t: Atual; saindo: boolean; fech
       </span>
       {t.desfazer && (
         <button type="button" className="h-11 shrink-0 rounded-xl border border-borda bg-sup px-4 text-sm font-semibold text-acento" onClick={() => void desfazer()}>
-          Desfazer
+          {tr('Desfazer')}
         </button>
       )}
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] bg-linha">

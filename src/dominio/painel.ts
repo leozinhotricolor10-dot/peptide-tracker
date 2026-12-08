@@ -4,6 +4,7 @@
 import type { Aplicacao, Frasco, ItemProtocolo, Medicao, Protocolo } from './tipos.ts'
 import { TOLERANCIA_ATRASO_MIN, estadoEfetivo, proximosSlots, slotsDoDia, type Slot, type StatusSlot } from './agenda.ts'
 import { diaDe, diaSemana, difDias, instante, somaDias } from './datas.ts'
+import { t } from '../i18n.ts'
 import { LIMITE_ACABANDO, dataLimite } from './calculos.ts'
 import { estoqueDoItem, frascoUsavel } from './estoque.ts'
 
@@ -279,7 +280,7 @@ export function resumoEstoquePainel(d: { protocolos: Protocolo[]; itens: ItemPro
 /** 'Bom dia' (5h–11h), 'Boa tarde' (12h–17h) ou 'Boa noite'. */
 export function saudacao(agora: Date): string {
   const h = agora.getHours()
-  if (h >= 5 && h < 12) return 'Bom dia'
-  if (h >= 12 && h < 18) return 'Boa tarde'
-  return 'Boa noite'
+  if (h >= 5 && h < 12) return t('Bom dia')
+  if (h >= 12 && h < 18) return t('Boa tarde')
+  return t('Boa noite')
 }

@@ -18,6 +18,7 @@ import { normalizar } from '../dominio/sugestoes.ts'
 import { hojeStr } from '../dominio/datas.ts'
 import { fecharPausa } from '../dominio/agenda.ts'
 import { corValida, proximaCor } from '../dominio/cores.ts'
+import { t, type Idioma } from '../i18n.ts'
 
 export function novoId(): string {
   return crypto.randomUUID()
@@ -57,9 +58,9 @@ export function comTeto<T>(p: Promise<T>, ms = TETO_GRAVACAO_MS): Promise<T> {
 
 /** Texto em pt-BR para qualquer falha ao gravar (nunca falhar calado). */
 export function mensagemDeErro(e: unknown): string {
-  if (e instanceof BancoDemorou) return 'O aparelho está demorando para gravar. Se o app estiver aberto em outra janela ou aba, feche-a e tente de novo. Se continuar, feche e abra o app.'
-  if (ehCotaCheia(e)) return 'O espaço do app neste aparelho acabou. Nada do que já estava salvo foi perdido.'
-  return 'Não deu para gravar. Tente de novo; se continuar, feche e abra o app.'
+  if (e instanceof BancoDemorou) return t('O aparelho está demorando para gravar. Se o app estiver aberto em outra janela ou aba, feche-a e tente de novo. Se continuar, feche e abra o app.')
+  if (ehCotaCheia(e)) return t('O espaço do app neste aparelho acabou. Nada do que já estava salvo foi perdido.')
+  return t('Não deu para gravar. Tente de novo; se continuar, feche e abra o app.')
 }
 
 async function gravando<T>(fn: () => Promise<T>, teto = TETO_GRAVACAO_MS): Promise<T> {
@@ -101,6 +102,8 @@ export interface ConfigMapa {
   pessoa: Pessoa
   /** Meta de peso que a pessoa definiu (o app não sugere). */
   metaPesoKg: number
+  /** Idioma da interface escolhido em Configurações (fica no aparelho, não vai no backup). */
+  idioma: Idioma
 }
 
 export interface UsoSubstancia {
@@ -181,7 +184,7 @@ export function criarRepo(db: BancoLocal) {
     /** Só apaga se não estiver em uso (protocolo, frasco ou registro). */
     async apagarSubstancia(id: string): Promise<void> {
       const uso = await repo.usoSubstancia(id)
-      if (uso.protocolos || uso.frascos || uso.aplicacoes) throw new Error('Substância em uso: só pode ser arquivada')
+      if (uso.protocolos || uso.frascos || uso.aplicacoes) throw new Error(t('Substância em uso: só pode ser arquivada'))
       await gravando(() => db.substancias.delete(id))
     },
 

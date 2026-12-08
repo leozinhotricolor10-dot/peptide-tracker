@@ -36,7 +36,8 @@ function arquivos(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n)
     if (statSync(p).isDirectory()) return arquivos(p)
-    return /\.(tsx?|mjs)$/.test(n) && !/\.test\.ts$/.test(n) && n !== 'sw.ts' ? [p] : []
+    // i18n.ts: as chaves em pt já estão nas telas; o inglês tem a própria checagem (i18n.test.ts)
+    return /\.(tsx?|mjs)$/.test(n) && !/\.test\.ts$/.test(n) && n !== 'sw.ts' && n !== 'i18n.ts' ? [p] : []
   })
 }
 

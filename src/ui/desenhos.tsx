@@ -3,6 +3,7 @@
 // conta feita com o que a pessoa digitou (dominio/desenho.ts).
 import { CAPACIDADE_SERINGA, marcasDaRegua, marcasDaSeringa, posicaoNaSeringa } from '../dominio/desenho.ts'
 import { IcoAlerta } from './icones.tsx'
+import { t } from '../i18n.ts'
 
 // Geometria (viewBox 320 × 76): agulha à esquerda, corpo de vidro, êmbolo à direita.
 const X0 = 52 // marca 0 (ponta interna do corpo)
@@ -53,7 +54,7 @@ export function SeringaDesenho({ unidades, ml }: { unidades?: number | null; ml?
       </svg>
       {p.acima && (
         <figcaption className="flex items-start gap-2 text-sm font-medium text-aviso-texto">
-          <IcoAlerta tam={16} className="mt-0.5 shrink-0 text-aviso" /> A conta passou da seringa de {CAPACIDADE_SERINGA} unidades. Confira os números.
+          <IcoAlerta tam={16} className="mt-0.5 shrink-0 text-aviso" /> {t('A conta passou da seringa de {n} unidades. Confira os números.', { n: CAPACIDADE_SERINGA })}
         </figcaption>
       )}
     </figure>

@@ -18,10 +18,15 @@ import { estoqueDoItem, resumoEstoque, type EstoqueDoItem } from '../dominio/est
 import { bordaCor, PontoCor } from '../ui/cor.tsx'
 import { useListaComSaida } from '../ui/base.tsx'
 import { useNumeroAnimado, useRecente } from '../ui/movimento.ts'
+import { idioma, t, tSe } from '../i18n.ts'
 
 const ABAS = ['ativo', 'pausado', 'encerrado'] as const
 
-export const ROTULO_ESTADO: Record<EstadoProtocolo, string> = { ativo: 'Ativo', pausado: 'Pausado', encerrado: 'Concluído' }
+export const ROTULO_ESTADO: Record<EstadoProtocolo, string> = {
+  get ativo() { return t('Ativo') },
+  get pausado() { return t('Pausado') },
+  get encerrado() { return t('Concluído') },
+}
 
 function SeloEstado({ estado }: { estado: EstadoProtocolo }) {
   const cls = estado === 'ativo' ? 'bg-sup2 text-suave' : estado === 'pausado' ? 'bg-aviso-fundo text-aviso' : 'bg-sup2 text-fraco'
@@ -39,17 +44,17 @@ export function Protocolos() {
   const hoje = hojeStr()
   const cabecalho = (
     <div className="flex items-center justify-between">
-      <h1 className="text-titulo leading-tight font-semibold">Protocolos</h1>
-      <Link to="/novo" className="btn-primario-curto"><IcoMais tam={20} /> Novo</Link>
+      <h1 className="text-titulo leading-tight font-semibold">{t('Protocolos')}</h1>
+      <Link to="/novo" className="btn-primario-curto"><IcoMais tam={20} /> {t('Novo')}</Link>
     </div>
   )
   if (!base) return <Tela>{cabecalho}<Carregando /></Tela>
   if (!base.protocolos.length) {
     return (
       <Tela>
-        <h1 className="text-titulo font-semibold">Protocolos</h1>
-        <Vazio desenho={<DesenhoBancada />} titulo="Nenhum protocolo ainda" texto="Um protocolo aqui é o registro do que você já decidiu usar: substância, dose, horários e por quanto tempo.">
-          <Link to="/novo" className="btn-primario">Criar protocolo</Link>
+        <h1 className="text-titulo font-semibold">{t('Protocolos')}</h1>
+        <Vazio desenho={<DesenhoBancada />} titulo={t('Nenhum protocolo ainda')} texto={t('Um protocolo aqui é o registro do que você já decidiu usar: substância, dose, horários e por quanto tempo.')}>
+          <Link to="/novo" className="btn-primario">{t('Criar protocolo')}</Link>
         </Vazio>
       </Tela>
     )
@@ -60,18 +65,18 @@ export function Protocolos() {
   return (
     <Tela>
       {cabecalho}
-      <div role="tablist" aria-label="Estado" className="relative grid grid-cols-3 gap-1 rounded-xl bg-sup p-1">
+      <div role="tablist" aria-label={t('Estado')} className="relative grid grid-cols-3 gap-1 rounded-xl bg-sup p-1">
         {/* fundo da aba escolhida desliza entre as abas (só transform) */}
         <span aria-hidden="true" className="indicador-aba absolute top-1 bottom-1 left-1 rounded-lg bg-selecionado" style={{ width: 'calc((100% - 1rem) / 3)', transform: `translateX(calc(${ABAS.indexOf(aba)} * (100% + 0.25rem)))` }} />
         {ABAS.map((e) => (
           <button key={e} type="button" role="tab" aria-selected={aba === e} onClick={() => setAba(e)} className={`relative h-11 rounded-lg text-sm font-medium ${aba === e ? 'text-acento' : 'text-fraco'}`}>
-            {e === 'ativo' ? 'Ativos' : e === 'pausado' ? 'Pausados' : 'Concluídos'}
+            {e === 'ativo' ? t('Ativos') : e === 'pausado' ? t('Pausados') : t('Concluídos')}
             {porEstado(e).length > 0 && ` (${porEstado(e).length})`}
           </button>
         ))}
       </div>
       <div key={aba} className="flex flex-col gap-5">
-      {lista.length === 0 && <p className="anima-entrada m-0 card p-4 text-sm text-suave">Nenhum protocolo {aba === 'ativo' ? 'ativo' : aba === 'pausado' ? 'pausado' : 'concluído'}.</p>}
+      {lista.length === 0 && <p className="anima-entrada m-0 card p-4 text-sm text-suave">{aba === 'ativo' ? t('Nenhum protocolo ativo.') : aba === 'pausado' ? t('Nenhum protocolo pausado.') : t('Nenhum protocolo concluído.')}</p>}
       {lista.map((p, k) => {
         const itens = linhasDe(base, p)
         const pr = progresso(p, hoje)
@@ -84,12 +89,12 @@ export function Protocolos() {
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex items-center gap-2 text-lg font-semibold break-words">{nomeProtocolo(p, base.itens, base.subs)}</span>
-                <span className="text-sm text-fraco">{pr.texto} · iniciado em {dataDiaMes(p.inicio)}</span>
+                <span className="text-sm text-fraco">{pr.texto} · {t('iniciado em {data}', { data: dataDiaMes(p.inicio) })}</span>
               </div>
               {est !== 'ativo' && <SeloEstado estado={est} />}
             </div>
             {total > 0 && (
-              <div className="h-2 overflow-hidden rounded-full bg-sup2" role="progressbar" aria-label="Andamento do protocolo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(feito * 100)}>
+              <div className="h-2 overflow-hidden rounded-full bg-sup2" role="progressbar" aria-label={t('Andamento do protocolo')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(feito * 100)}>
                 <div className="barra-anima h-full w-full rounded-full bg-acento" style={{ transform: `translateX(${(feito - 1) * 100}%)` }} />
               </div>
             )}
@@ -108,9 +113,9 @@ export function Protocolos() {
                 ))}
               </div>
             )}
-            {estadoEfetivo(p, hoje) === 'pausado' && <span className="text-sm font-medium text-aviso">{p.pausadoAte ? `Pausado até ${dataCurta(p.pausadoAte)}` : 'Pausado sem data de volta'}</span>}
+            {estadoEfetivo(p, hoje) === 'pausado' && <span className="text-sm font-medium text-aviso">{p.pausadoAte ? t('Pausado até {data}', { data: dataCurta(p.pausadoAte) }) : t('Pausado sem data de volta')}</span>}
             {pr.pausaDeCiclo && estadoEfetivo(p, hoje) === 'ativo' && (
-              <span className="rounded-lg bg-sup2 px-3 py-2 text-sm font-medium text-suave">Pausa de ciclo · próximo ciclo começa em {pr.diasAteVoltar} dia{pr.diasAteVoltar === 1 ? '' : 's'}</span>
+              <span className="rounded-lg bg-sup2 px-3 py-2 text-sm font-medium text-suave">{pr.diasAteVoltar === 1 ? t('Pausa de ciclo · próximo ciclo começa em 1 dia') : t('Pausa de ciclo · próximo ciclo começa em {n} dias', { n: pr.diasAteVoltar ?? 0 })}</span>
             )}
           </Link>
         )
@@ -127,7 +132,7 @@ export function SeloEstoque({ e, nome }: { e: EstoqueDoItem; nome?: string }) {
   if (!e.frasco) {
     return (
       <span className="flex items-center gap-2 self-start text-sm font-medium text-aviso-texto">
-        <IcoAlerta tam={16} className="shrink-0 text-aviso" /> Sem frasco no estoque{nome ? ` · ${nome}` : ''}
+        <IcoAlerta tam={16} className="shrink-0 text-aviso" /> {t('Sem frasco no estoque')}{nome ? ` · ${nome}` : ''}
       </span>
     )
   }
@@ -150,7 +155,7 @@ export function DetalheProtocolo() {
   const [acao, setAcao] = useState<null | 'menu' | 'pausar' | 'encerrar' | 'apagar'>(null)
   if (!base) return <Tela><Carregando /></Tela>
   const p = base.protocolos.find((x) => x.id === id)
-  if (!p) return <NaoAchou titulo="Protocolo não encontrado" para="/protocolos" rotulo="Ver protocolos" />
+  if (!p) return <NaoAchou titulo={t('Protocolo não encontrado')} para="/protocolos" rotulo={t('Ver protocolos')} />
   const hoje = hojeStr()
   const agora = new Date()
   const itens = linhasDe(base, p)
@@ -171,24 +176,23 @@ export function DetalheProtocolo() {
   return (
     <Tela className="min-h-dvh">
       <div className="flex items-center justify-between">
-        <button type="button" onClick={() => voltarOu('/protocolos')} aria-label="Voltar" className="icone-btn -ml-2.5"><IcoVoltar /></button>
-        <button type="button" onClick={() => setAcao('menu')} aria-label="Mais ações" className="icone-btn -mr-2.5"><IcoPontos tam={20} /></button>
+        <button type="button" onClick={() => voltarOu('/protocolos')} aria-label={t('Voltar')} className="icone-btn -ml-2.5"><IcoVoltar /></button>
+        <button type="button" onClick={() => setAcao('menu')} aria-label={t('Mais ações')} className="icone-btn -mr-2.5"><IcoPontos tam={20} /></button>
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <h1 className="flex items-center gap-2 text-2xl leading-tight font-semibold break-words"><PontoCor protocolo={p} tam={14} />{nome}</h1>
           <SeloEstado estado={estado} />
         </div>
-        <span className="text-sm text-fraco">Iniciado em {dataBr(p.inicio)}{p.fim ? ` · até ${dataBr(p.fim)}` : ' · sem data de fim'}</span>
+        <span className="text-sm text-fraco">{t('Iniciado em {data}', { data: dataBr(p.inicio) })} · {p.fim ? t('até {data}', { data: dataBr(p.fim) }) : t('sem data de fim')}</span>
       </div>
 
       {estado === 'pausado' && (
-        <Nota tipo="aviso">{p.pausadoAte ? `Pausado até ${dataBr(p.pausadoAte)}. ` : 'Pausado sem data de volta. '}Os lembretes param durante a pausa; o histórico fica como está.</Nota>
+        <Nota tipo="aviso">{p.pausadoAte ? t('Pausado até {data}', { data: dataBr(p.pausadoAte) }) : t('Pausado sem data de volta')}. {t('Os lembretes param durante a pausa; o histórico fica como está.')}</Nota>
       )}
       {estado === 'encerrado' && (
         <Nota>
-          {p.estado === 'encerrado' ? 'Encerrado' : 'Terminou'} em {terminouEm(p, hoje) ? dataBr(terminouEm(p, hoje)!) : '—'}. O histórico continua salvo. Dá para duplicar para um novo ciclo
-          {p.estado !== 'encerrado' ? ' ou editar a duração para continuar' : ''}.
+          {t(p.estado === 'encerrado' ? 'Encerrado em {data}.' : 'Terminou em {data}.', { data: terminouEm(p, hoje) ? dataBr(terminouEm(p, hoje)!) : '—' })} {p.estado !== 'encerrado' ? t('O histórico continua salvo. Dá para duplicar para um novo ciclo ou editar a duração para continuar.') : t('O histórico continua salvo. Dá para duplicar para um novo ciclo.')}
         </Nota>
       )}
 
@@ -200,12 +204,12 @@ export function DetalheProtocolo() {
           return (
             <div key={i.id} className="flex flex-col gap-1 border-t border-sup2 px-4 py-3 first:border-t-0">
               <span className="flex flex-wrap items-center gap-2 text-base font-medium">
-                {s?.nome ?? 'Substância'}
+                {s?.nome ?? t('Substância')}
                 {s?.tipo === 'blend' && <span className="selo border border-borda text-suave">Blend</span>}
               </span>
               <span className="text-sm text-suave">{textoDoItem(base, i.id)} · {descreverFrequencia(i.frequencia, i.horarios)}</span>
               {estado !== 'encerrado' && du?.falta === 'lacrado' && du.frasco && (
-                <Link to={`/estoque/frasco/${du.frasco.id}/reconstituir`} className="link self-start">Informe a diluição para ver as unidades</Link>
+                <Link to={`/estoque/frasco/${du.frasco.id}/reconstituir`} className="link self-start">{t('Informe a diluição para ver as unidades')}</Link>
               )}
               {e && (
                 <div className="flex flex-wrap items-center gap-x-4 pt-1">
@@ -216,7 +220,7 @@ export function DetalheProtocolo() {
                   )}
                   {(!e.frasco || (e.doses !== null && e.doses <= 2)) && (
                     <Link to={`/estoque/frasco/novo?sub=${i.substanciaId}&item=${i.id}`} className="link">
-                      <IcoMais tam={20} /> {e.frasco ? 'Adicionar o próximo frasco' : 'Adicione o frasco para acompanhar o estoque'}
+                      <IcoMais tam={20} /> {e.frasco ? t('Adicionar o próximo frasco') : t('Adicione o frasco para acompanhar o estoque')}
                     </Link>
                   )}
                 </div>
@@ -227,13 +231,13 @@ export function DetalheProtocolo() {
       </div>
       {blends.length > 0 && (
         <div className="flex flex-col gap-1">
-          <p className="m-0 text-sm leading-relaxed text-fraco">A dose é registrada para o blend inteiro, pelo nome que você deu. O app não divide por componente.</p>
+          <p className="m-0 text-sm leading-relaxed text-fraco">{t('A dose é registrada para o blend inteiro, pelo nome que você deu. O app não divide por componente.')}</p>
           {blends.map((b) => {
             const frasco = base.frascos.find((f) => f.substanciaId === b.substanciaId && f.status !== 'descartado' && f.status !== 'acabou')
             return (
               <div key={b.id} className="flex flex-wrap gap-x-4">
-                <Link className="link" to={`/novo/blend?id=${b.substanciaId}`}>Ver ou editar o cadastro do blend</Link>
-                {frasco && <Link className="link" to={`/estoque/frasco/${frasco.id}/reconstituir`}>Ver frasco e reconstituição</Link>}
+                <Link className="link" to={`/novo/blend?id=${b.substanciaId}`}>{t('Ver ou editar o cadastro do blend')}</Link>
+                {frasco && <Link className="link" to={`/estoque/frasco/${frasco.id}/reconstituir`}>{t('Ver frasco e reconstituição')}</Link>}
               </div>
             )
           })}
@@ -242,13 +246,13 @@ export function DetalheProtocolo() {
 
       <div className="card flex items-center justify-between px-4 py-3">
         <span className="text-sm font-medium">{pr.texto}</span>
-        <span className="text-sm text-fraco">{p.ciclo ? `Ciclo ${p.ciclo.diasOn} sim / ${p.ciclo.diasOff} não${pr.pausaDeCiclo ? ' · em pausa' : ''}` : 'Sem ciclo'}</span>
+        <span className="text-sm text-fraco">{p.ciclo ? `${t('Ciclo {on} sim / {off} não', { on: p.ciclo.diasOn, off: p.ciclo.diasOff })}${pr.pausaDeCiclo ? ' · ' + t('em pausa') : ''}` : t('Sem ciclo')}</span>
       </div>
 
       {estado !== 'encerrado' && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">Próximas doses</h2>
-          {proximas.length === 0 && <p className="m-0 text-sm text-fraco">{estado === 'pausado' ? 'Nenhuma enquanto estiver pausado.' : 'Nenhuma dose prevista.'}</p>}
+          <h2 className="text-xl font-semibold">{t('Próximas doses')}</h2>
+          {proximas.length === 0 && <p className="m-0 text-sm text-fraco">{estado === 'pausado' ? t('Nenhuma enquanto estiver pausado.') : t('Nenhuma dose prevista.')}</p>}
           {proximas.map((s) => (
             <div key={s.chave + s.itemId} className="flex min-h-11 items-center justify-between gap-3 border-b border-sup2 py-2 text-sm">
               <span className="flex min-w-0 flex-col">
@@ -263,34 +267,34 @@ export function DetalheProtocolo() {
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold">Últimos registros</h2>
-          <Link className="link" to={`/historico?p=${p.id}`}>Ver histórico</Link>
+          <h2 className="text-xl font-semibold">{t('Últimos registros')}</h2>
+          <Link className="link" to={`/historico?p=${p.id}`}>{t('Ver histórico')}</Link>
         </div>
-        {registros.length === 0 && <p className="m-0 text-sm text-fraco">Nenhum registro ainda.</p>}
+        {registros.length === 0 && <p className="m-0 text-sm text-fraco">{t('Nenhum registro ainda.')}</p>}
         <UltimosRegistros registros={registros.slice(0, 3)} base={base} hoje={hoje} abrir={(id) => abrir({ tipo: 'opcoes', aplicacaoId: id })} />
       </section>
 
       <Link to={`/protocolos/${p.id}/acompanhar`} className="card flex min-h-[60px] items-center justify-between px-4">
         <span className="flex flex-col">
-          <span className="text-base font-medium">Acompanhar</span>
-          <span className="text-sm text-fraco">Peso, fotos e minhas escalas{p.escalas?.length ? ` · ${p.escalas.length}` : ''}</span>
+          <span className="text-base font-medium">{t('Acompanhar')}</span>
+          <span className="text-sm text-fraco">{t('Peso, fotos e minhas escalas')}{p.escalas?.length ? ` · ${p.escalas.length}` : ''}</span>
         </span>
         <IcoSeta tam={20} className="text-fraco" />
       </Link>
-      <Link to={`/protocolos/${p.id}/relatorio`} className="btn-secundario mt-auto">Exportar</Link>
-      {estado !== 'encerrado' && <button type="button" className="btn-primario" onClick={registrarAgora}>Registrar dose agora</button>}
+      <Link to={`/protocolos/${p.id}/relatorio`} className="btn-secundario mt-auto">{t('Exportar')}</Link>
+      {estado !== 'encerrado' && <button type="button" className="btn-primario" onClick={registrarAgora}>{t('Registrar dose agora')}</button>}
 
       {acao === 'menu' && (
         <Sheet titulo={nome} aoFechar={() => setAcao(null)}>
           <div className="flex flex-col">
             {p.estado !== 'encerrado' && (
               <button type="button" className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-base font-medium" onClick={() => nav(`/protocolos/${p.id}/editar`)}>
-                <IcoEditar /> Editar
+                <IcoEditar /> {t('Editar')}
               </button>
             )}
             {estado === 'ativo' && (
               <button type="button" className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-base font-medium" onClick={() => setAcao('pausar')}>
-                <IcoPausa /> Pausar
+                <IcoPausa /> {t('Pausar')}
               </button>
             )}
             {estado === 'pausado' && (
@@ -299,69 +303,69 @@ export function DetalheProtocolo() {
                 acao={async () => {
                   await repo.retomarProtocolo(p.id)
                   setAcao(null)
-                  toast({ titulo: 'Protocolo retomado', texto: nome })
+                  toast({ titulo: t('Protocolo retomado'), texto: nome })
                 }}
               >
-                <IcoPlay /> Retomar
+                <IcoPlay /> {t('Retomar')}
               </BotaoAcao>
             )}
             <button type="button" className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-base font-medium" onClick={() => nav(`/protocolos/${p.id}/duplicar`)}>
-              <IcoCopiar /> Duplicar para novo ciclo
+              <IcoCopiar /> {t('Duplicar para novo ciclo')}
             </button>
             {estado !== 'encerrado' && (
               <button type="button" className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-base font-medium text-erro" onClick={() => setAcao('encerrar')}>
-                <IcoParar /> Encerrar protocolo
+                <IcoParar /> {t('Encerrar protocolo')}
               </button>
             )}
             <button type="button" className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-base font-medium text-erro" onClick={() => setAcao('apagar')}>
-              <IcoLixo /> Apagar protocolo
+              <IcoLixo /> {t('Apagar protocolo')}
             </button>
           </div>
-          <button type="button" className="btn-neutro" onClick={() => setAcao(null)}>Cancelar</button>
+          <button type="button" className="btn-neutro" onClick={() => setAcao(null)}>{t('Cancelar')}</button>
         </Sheet>
       )}
       {acao === 'pausar' && <Pausar protocolo={p} nome={nome} fechar={() => setAcao(null)} />}
       {acao === 'encerrar' && (
         <Dialogo titulo={`Encerrar ${nome}?`} aoFechar={() => setAcao(null)}>
           <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm leading-relaxed text-suave">
-            <li>Os lembretes deste protocolo param.</li>
-            <li>O histórico continua salvo em Concluídos.</li>
-            <li>Dá para duplicar depois para um novo ciclo.</li>
+            <li>{t('Os lembretes deste protocolo param.')}</li>
+            <li>{t('O histórico continua salvo em Concluídos.')}</li>
+            <li>{t('Dá para duplicar depois para um novo ciclo.')}</li>
           </ul>
           <BotaoAcao
             className="btn-perigo"
-            ocupadoTexto="Encerrando…"
+            ocupadoTexto={t('Encerrando…')}
             acao={async () => {
               await repo.encerrarProtocolo(p.id)
               setAcao(null)
-              toast({ tipo: 'info', titulo: 'Protocolo encerrado', texto: nome })
+              toast({ tipo: 'info', titulo: t('Protocolo encerrado'), texto: nome })
               nav('/protocolos')
             }}
           >
-            Encerrar
+            {t('Encerrar')}
           </BotaoAcao>
-          <button type="button" className="btn-neutro" onClick={() => setAcao(null)}>Manter ativo</button>
+          <button type="button" className="btn-neutro" onClick={() => setAcao(null)}>{t('Manter ativo')}</button>
         </Dialogo>
       )}
       {acao === 'apagar' && (
-        <Dialogo titulo={`Apagar ${nome}?`} aoFechar={() => setAcao(null)}>
+        <Dialogo titulo={t('Apagar {nome}?', { nome })} aoFechar={() => setAcao(null)}>
           <p className="m-0 text-base leading-relaxed text-suave">
-            Apaga o protocolo e {registros.length === 1 ? '1 registro de dose' : `${registros.length} registros de dose`} dele, sem volta. Frascos e substâncias continuam no app.
+            {registros.length === 1 ? t('Apaga o protocolo e 1 registro de dose dele, sem volta.') : t('Apaga o protocolo e {n} registros de dose dele, sem volta.', { n: registros.length })} {t('Frascos e substâncias continuam no app.')}
           </p>
-          {registros.length > 0 && <p className="m-0 text-sm text-fraco">Para guardar o histórico, prefira “Encerrar protocolo”.</p>}
+          {registros.length > 0 && <p className="m-0 text-sm text-fraco">{t('Para guardar o histórico, prefira “Encerrar protocolo”.')}</p>}
           <BotaoAcao
             className="btn-perigo"
-            ocupadoTexto="Apagando…"
+            ocupadoTexto={t('Apagando…')}
             acao={async () => {
               await repo.apagarProtocolo(p.id)
               setAcao(null)
-              toast({ tipo: 'info', titulo: 'Protocolo apagado', texto: nome })
+              toast({ tipo: 'info', titulo: t('Protocolo apagado'), texto: nome })
               nav('/protocolos', { replace: true })
             }}
           >
-            Apagar
+            {t('Apagar')}
           </BotaoAcao>
-          <button type="button" className="btn-neutro" onClick={() => setAcao(null)}>Cancelar</button>
+          <button type="button" className="btn-neutro" onClick={() => setAcao(null)}>{t('Cancelar')}</button>
         </Dialogo>
       )}
     </Tela>
@@ -375,33 +379,33 @@ function Pausar({ protocolo, nome, fechar }: { protocolo: Protocolo; nome: strin
   const [erro, setErro] = useState('')
   return (
     <Dialogo titulo={`Pausar ${nome}?`} aoFechar={fechar}>
-      <p className="m-0 text-sm text-suave">Os lembretes param durante a pausa. O histórico fica como está.</p>
+      <p className="m-0 text-sm text-suave">{t('Os lembretes param durante a pausa. O histórico fica como está.')}</p>
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 text-sm font-medium text-fraco">Voltar quando?</legend>
+        <legend className="mb-2 text-sm font-medium text-fraco">{t('Voltar quando?')}</legend>
         <label className="card flex min-h-[52px] items-center gap-3 px-4 text-sm font-medium">
           <input type="radio" name="pausa" className="h-5 w-5" checked={comData} onChange={() => setComData(true)} />
           Em uma data
-          {comData && <input type="date" aria-label="Data de volta" className="campo ml-auto h-11 w-auto px-2 text-sm" value={ate} min={somaDias(hojeStr(), 1)} onChange={(e) => { setAte(e.target.value); setErro('') }} />}
+          {comData && <input type="date" aria-label={t('Data de volta')} className="campo ml-auto h-11 w-auto px-2 text-sm" value={ate} min={somaDias(hojeStr(), 1)} onChange={(e) => { setAte(e.target.value); setErro('') }} />}
         </label>
         <label className="card flex min-h-[52px] items-center gap-3 px-4 text-sm font-medium">
           <input type="radio" name="pausa" className="h-5 w-5" checked={!comData} onChange={() => setComData(false)} />
-          Sem data, eu retomo
+          {t('Sem data, eu retomo')}
         </label>
       </fieldset>
       {erro && <p role="alert" className="m-0 text-sm font-medium text-erro">{erro}</p>}
       <BotaoAcao
         className="btn-primario"
-        ocupadoTexto="Pausando…"
+        ocupadoTexto={t('Pausando…')}
         acao={async () => {
-          if (comData && (!ate || ate <= hojeStr())) return setErro('Escolha uma data a partir de amanhã.')
+          if (comData && (!ate || ate <= hojeStr())) return setErro(t('Escolha uma data a partir de amanhã.'))
           await repo.pausarProtocolo(protocolo.id, comData ? ate : undefined)
           fechar()
-          toast({ tipo: 'info', titulo: 'Protocolo pausado', texto: comData ? `Volta em ${dataBr(ate)}` : 'Sem data de volta' })
+          toast({ tipo: 'info', titulo: t('Protocolo pausado'), texto: comData ? t('Volta em {data}', { data: dataBr(ate) }) : t('Sem data de volta') })
         }}
       >
-        Pausar
+        {t('Pausar')}
       </BotaoAcao>
-      <button type="button" className="btn-texto" onClick={fechar}>Cancelar</button>
+      <button type="button" className="btn-texto" onClick={fechar}>{t('Cancelar')}</button>
     </Dialogo>
   )
 }
@@ -442,45 +446,45 @@ export function Historico() {
     const d = new Date(ano, m - 1 + delta, 1)
     setMes(diaDe(d).slice(0, 7))
   }
-  const rotuloSt = { todas: 'todas feitas', parte: 'parte feita', nenhuma: 'nenhuma feita', nada: 'sem dose prevista', futuro: '' }
+  const rotuloSt = { todas: t('todas feitas'), parte: t('parte feita'), nenhuma: t('nenhuma feita'), nada: t('sem dose prevista'), futuro: '' }
 
   return (
     <Tela>
       <div className="flex items-center gap-1">
-        <button type="button" onClick={() => voltarOu('/hoje')} aria-label="Voltar" className="icone-btn -ml-2.5"><IcoVoltar /></button>
-        <h1 className="text-2xl font-semibold">Histórico</h1>
+        <button type="button" onClick={() => voltarOu('/hoje')} aria-label={t('Voltar')} className="icone-btn -ml-2.5"><IcoVoltar /></button>
+        <h1 className="text-2xl font-semibold">{t('Histórico')}</h1>
         <label className="relative ml-auto">
-          <span className="sr-only">Filtrar por protocolo</span>
+          <span className="sr-only">{t('Filtrar por protocolo')}</span>
           <select
             className="h-11 max-w-[170px] appearance-none rounded-xl border border-borda bg-sup pr-8 pl-3 text-sm font-medium"
             value={filtro}
             onChange={(e) => setParams(e.target.value ? { p: e.target.value } : {}, { replace: true })}
           >
-            <option value="">Todos</option>
+            <option value="">{t('Todos')}</option>
             {base.protocolos.map((p) => <option key={p.id} value={p.id}>{nomeProtocolo(p, base.itens, base.subs)}</option>)}
           </select>
           <IcoBaixo tam={16} className="pointer-events-none absolute top-4 right-3" />
         </label>
       </div>
 
-      <section aria-label={`Calendário de ${nomeMes(m - 1)}`} className="card flex flex-col gap-3 p-4">
+      <section aria-label={t('Calendário de {mes}', { mes: nomeMes(m - 1) })} className="card flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between">
-          <button type="button" className="icone-btn" aria-label="Mês anterior" onClick={() => mudarMes(-1)}><IcoVoltar tam={20} /></button>
+          <button type="button" className="icone-btn" aria-label={t('Mês anterior')} onClick={() => mudarMes(-1)}><IcoVoltar tam={20} /></button>
           <div className="flex flex-col items-center">
             <b className="text-base capitalize">{nomeMes(m - 1)} {ano}</b>
-            <span className="text-sm text-fraco">{feitas} de {previstas} doses até agora</span>
+            <span className="text-sm text-fraco">{t('{feitas} de {previstas} doses até agora', { feitas, previstas })}</span>
           </div>
-          <button type="button" className="icone-btn" aria-label="Próximo mês" disabled={mes >= hoje.slice(0, 7)} onClick={() => mudarMes(1)}><IcoSeta tam={20} /></button>
+          <button type="button" className="icone-btn" aria-label={t('Próximo mês')} disabled={mes >= hoje.slice(0, 7)} onClick={() => mudarMes(1)}><IcoSeta tam={20} /></button>
         </div>
         <div aria-hidden="true" className="grid grid-cols-7 text-center text-mini font-medium text-fraco">
-          {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => <span key={i}>{d}</span>)}
+          {(idioma() === 'en' ? 'SMTWTFS' : 'DSTQQSS').split('').map((d, i) => <span key={i}>{d}</span>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: primeiro.getDay() }, (_, i) => <span key={'v' + i} />)}
           {dias.map((d) => (
             <span
               key={d.dia}
-              aria-label={`${d.n} de ${nomeMes(m - 1)}${rotuloSt[d.st] ? ': ' + rotuloSt[d.st] : ''}`}
+              aria-label={`${dataMedia(d.dia)}${rotuloSt[d.st] ? ': ' + rotuloSt[d.st] : ''}`}
               className={`flex h-10 items-center justify-center rounded-full text-sm font-medium ${
                 d.st === 'todas' ? 'bg-ok text-sobre-acento' : d.st === 'parte' ? 'border-2 border-ok text-ok' : d.st === 'nenhuma' ? 'border border-dashed border-borda text-suave' : 'text-fraco'
               } ${d.dia === hoje ? 'underline underline-offset-4' : ''}`}
@@ -490,16 +494,16 @@ export function Historico() {
           ))}
         </div>
         <div className="flex flex-wrap gap-3 text-mini font-medium text-suave">
-          <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-ok" />Todas tomadas</span>
-          <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border-2 border-ok" />Parte</span>
-          <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border border-dashed border-borda" />Nenhuma</span>
+          <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-ok" />{t('Todas tomadas')}</span>
+          <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border-2 border-ok" />{t('Parte')}</span>
+          <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border border-dashed border-borda" />{t('Nenhuma')}</span>
         </div>
       </section>
 
-      {doMes.length === 0 && <p className="m-0 card p-4 text-sm text-suave">Nenhum registro em {nomeMes(m - 1)}.</p>}
+      {doMes.length === 0 && <p className="m-0 card p-4 text-sm text-suave">{t('Nenhum registro em {mes}.', { mes: nomeMes(m - 1) })}</p>}
       {[...grupos.entries()].map(([dia, lista], gi) => (
         <div key={dia} className="anima-entrada flex flex-col gap-2 [contain-intrinsic-size:auto_160px] [content-visibility:auto]" style={{ '--i': gi } as CSSProperties}>
-          <span className="text-sm font-medium text-fraco">{dataMedia(dia)}{dia === hoje ? ' · hoje' : ''}</span>
+          <span className="text-sm font-medium text-fraco">{dataMedia(dia)}{dia === hoje ? ' · ' + t('hoje') : ''}</span>
           <GrupoDia lista={lista} base={base} filtro={filtro} abrir={(id) => abrir({ tipo: 'opcoes', aplicacaoId: id })} />
         </div>
       ))}
@@ -545,7 +549,7 @@ function LinhaHistorico({ a, saindo, base, filtro, abrir }: { a: Aplicacao; sain
   const recente = useRecente(a.id)
   const d = new Date(a.dataHora)
   const fr = a.frascoId ? base.frascos.find((f) => f.id === a.frascoId) : undefined
-  const extra = [a.local, fr ? `frasco ${fr.reconstituidoEm ? `aberto em ${dataCurta(fr.reconstituidoEm)}` : `${fr.mgTotal} mg`}` : '', a.motivo ? `Motivo: ${a.motivo.toLowerCase()}` : '', a.observacao].filter(Boolean).join(' · ')
+  const extra = [a.local && tSe(a.local), fr ? `${t('frasco')} ${fr.reconstituidoEm ? t('aberto em {data}', { data: dataCurta(fr.reconstituidoEm) }) : `${fr.mgTotal} mg`}` : '', a.motivo ? t('Motivo: {m}', { m: tSe(a.motivo).toLowerCase() }) : '', a.observacao].filter(Boolean).join(' · ')
   const pr = base.protocolos.find((x) => x.id === a.protocoloId)
   return (
     <div className={`flex items-center gap-3 border-t border-l-4 border-t-sup2 py-3 pr-2 pl-3 first:border-t-0 ${saindo ? 'anima-sai' : recente ? 'anima-nova anima-brilho' : ''}`} style={bordaCor(pr)}>
@@ -555,7 +559,7 @@ function LinhaHistorico({ a, saindo, base, filtro, abrir }: { a: Aplicacao; sain
         </span>
         <span className="text-sm text-fraco">{pr && !filtro ? `${nomeProtocolo(pr, base.itens, base.subs)} · ` : ''}{nomeSubstancia(a.substanciaId, base.subs)}{extra ? ` · ${extra}` : ''}</span>
       </span>
-      <button type="button" disabled={saindo} aria-label={`Opções do registro das ${horaDe(d)}`} className="icone-btn text-fraco" onClick={abrir}><IcoPontos /></button>
+      <button type="button" disabled={saindo} aria-label={t('Opções do registro das {hora}', { hora: horaDe(d) })} className="icone-btn text-fraco" onClick={abrir}><IcoPontos /></button>
     </div>
   )
 }

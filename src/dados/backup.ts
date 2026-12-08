@@ -3,6 +3,7 @@ import type { Repo } from './repo.ts'
 import type { Aplicacao, ConfigItem, Foto, Frasco, ItemProtocolo, Medicao, NotaEscala, Protocolo, Substancia } from '../dominio/tipos.ts'
 import { validarFotos, validarTabelas } from './validar.ts'
 import { resumoTexto } from '../dominio/backup-lembrete.ts'
+import { locale, t as tr } from '../i18n.ts'
 
 export const APP_BACKUP = 'peptide-tracker'
 // 2: escalas, notas das escalas, meta de peso e dados da pessoa. Um app antigo recusa o arquivo novo
@@ -10,7 +11,7 @@ export const APP_BACKUP = 'peptide-tracker'
 export const FORMATO_BACKUP = 2
 
 /** Config que é do aparelho e não viaja no arquivo. */
-const CONFIG_LOCAL = new Set(['aceite', 'notificados', 'reativarAvisos', 'backupAdiadoAte', 'backupImpressao', 'pedidoAvisos', 'conviteInstalar'])
+const CONFIG_LOCAL = new Set(['aceite', 'idioma', 'notificados', 'reativarAvisos', 'backupAdiadoAte', 'backupImpressao', 'pedidoAvisos', 'conviteInstalar'])
 /** Config que não existe mais e não vai no arquivo (a escolha de tema das versões antigas; o app só tem o tema claro). */
 const CONFIG_ANTIGA = new Set(['tema'])
 
@@ -93,12 +94,12 @@ export function lerBackup(texto: string): PreviaBackup {
   try {
     obj = JSON.parse(texto)
   } catch {
-    throw new Error('O arquivo não é um backup deste app.')
+    throw new Error(tr('O arquivo não é um backup deste app.'))
   }
   const a = obj as Partial<ArquivoBackup> | null
-  if (!a || typeof a !== 'object' || a.app !== APP_BACKUP || typeof a.formato !== 'number') throw new Error('O arquivo não é um backup deste app.')
-  if (a.formato > FORMATO_BACKUP) throw new Error('Este backup é de uma versão mais nova do app. Atualize o app e tente de novo.')
-  if (a.formato < 1) throw new Error('O arquivo não é um backup deste app.')
+  if (!a || typeof a !== 'object' || a.app !== APP_BACKUP || typeof a.formato !== 'number') throw new Error(tr('O arquivo não é um backup deste app.'))
+  if (a.formato > FORMATO_BACKUP) throw new Error(tr('Este backup é de uma versão mais nova do app. Atualize o app e tente de novo.'))
+  if (a.formato < 1) throw new Error(tr('O arquivo não é um backup deste app.'))
   // Cada registro é reconstruído só com campos conhecidos e tipos conferidos (validar.ts).
   const t = validarTabelas(a.tabelas)
   const fotos = validarFotos(a.fotos)
@@ -125,7 +126,7 @@ export async function aplicarBackup(repo: Repo, previa: PreviaBackup): Promise<v
   const { tabelas, fotos } = previa.arquivo
   const fotosBlob: Foto[] = fotos.map(({ dados, ...meta }) => ({ ...meta, blob: deBase64(dados, meta.tipo || 'image/jpeg') }))
   await db.transaction('rw', [db.substancias, db.protocolos, db.itens, db.aplicacoes, db.medicoes, db.frascos, db.fotos, db.config, db.notas], async () => {
-    const manter = (await db.config.toArray()).filter((c) => c.chave === 'aceite')
+    const manter = (await db.config.toArray()).filter((c) => c.chave === 'aceite' || c.chave === 'idioma')
     await Promise.all([
       db.substancias.clear(), db.protocolos.clear(), db.itens.clear(), db.aplicacoes.clear(),
       db.medicoes.clear(), db.frascos.clear(), db.fotos.clear(), db.config.clear(), db.notas.clear(),
@@ -195,5 +196,5 @@ export async function tamanhoEstimado(repo: Repo, incluirFotos: boolean): Promis
 export function fmtBytes(b: number): string {
   if (b < 1024) return `${b} B`
   if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`
-  return `${(b / (1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`
+  return `${(b / (1024 * 1024)).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`
 }

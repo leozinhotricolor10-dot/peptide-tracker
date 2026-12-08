@@ -19,8 +19,8 @@ import { useVoltar } from '../ui/navegar.ts'
 import { corEscala } from './acompanhar.tsx'
 import { useUrlObjeto } from './corpo.tsx'
 import { ROTULO_ESTADO } from './protocolos.tsx'
+import { t, tSe } from '../i18n.ts'
 
-export const AVISO_RELATORIO = 'Registro pessoal informado pelo usuário. Não é recomendação médica.'
 
 /**
  * Papel: A4 com margens de 12/14/16 mm (as mesmas do @page em src/index.css) e o documento impresso em
@@ -31,7 +31,7 @@ const ZOOM = 0.8
 const PAPEL_LARGURA = Math.round(((210 - 28) * MM) / ZOOM)
 const PAPEL_ALTURA = ((297 - 28) * MM) / ZOOM
 
-const SEXO: Record<NonNullable<Pessoa['sexo']>, string> = { feminino: 'Feminino', masculino: 'Masculino', outro: 'Outro' }
+const SEXO = { get feminino() { return t('Feminino') }, get masculino() { return t('Masculino') }, get outro() { return t('Outro') } } satisfies Record<NonNullable<Pessoa['sexo']>, string>
 
 function Dado({ nome, children }: { nome: string; children: ReactNode }) {
   return (
@@ -92,7 +92,7 @@ function Folha({ children, classe = '' }: { children: ReactNode; classe?: string
       <tfoot>
         <tr>
           <td className="p-0">
-            <footer className="mt-5 border-t border-linha pt-2 text-sm text-fraco">{AVISO_RELATORIO}</footer>
+            <footer className="mt-5 border-t border-linha pt-2 text-sm text-fraco">{t('Registro pessoal informado pelo usuário. Não é recomendação médica.')}</footer>
           </td>
         </tr>
       </tfoot>
@@ -123,14 +123,14 @@ function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora:
   const difPeso = peso ? peso.evolucao[0].dif : 0
   return (
     <Folha>
-      <Cabeca titulo="Relatório do protocolo" sub={`Gerado em ${dataBr(diaDe(agora))} às ${horaDe(agora)}`} />
+      <Cabeca titulo={t('Relatório do protocolo')} sub={t('Gerado em {data} às {hora}', { data: dataBr(diaDe(agora)), hora: horaDe(agora) })} />
 
       {temPessoa && (
         <dl data-bloco className={`${GRADE} rounded-xl border border-linha px-4 py-3`}>
-          {pessoa?.nome && <Dado nome="Nome">{pessoa.nome}</Dado>}
-          {r.idade !== null && <Dado nome="Idade">{r.idade} anos</Dado>}
-          {pessoa?.alturaCm && <Dado nome="Altura">{fmtNum(pessoa.alturaCm / 100, 2)} m</Dado>}
-          {pessoa?.sexo && <Dado nome="Sexo">{SEXO[pessoa.sexo]}</Dado>}
+          {pessoa?.nome && <Dado nome={t('Nome')}>{pessoa.nome}</Dado>}
+          {r.idade !== null && <Dado nome={t('Idade')}>{t('{n} anos', { n: r.idade })}</Dado>}
+          {pessoa?.alturaCm && <Dado nome={t('Altura')}>{fmtNum(pessoa.alturaCm / 100, 2)} m</Dado>}
+          {pessoa?.sexo && <Dado nome={t('Sexo')}>{SEXO[pessoa.sexo]}</Dado>}
         </dl>
       )}
 
@@ -140,22 +140,22 @@ function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora:
           <h1 className="m-0 text-titulo leading-tight font-semibold break-words">{r.nome}</h1>
         </div>
         <dl className={`${GRADE} mt-2 rounded-xl bg-fundo px-4 py-3`}>
-          <Dado nome="Período">
+          <Dado nome={t('Período')}>
             {r.inicio.slice(0, 4) === r.ate.slice(0, 4) ? dataBr(r.inicio).slice(0, 5) : dataBr(r.inicio)} – {dataBr(r.ate)}
           </Dado>
-          {l0 && <Dado nome="Frequência">{l0.frequencia}</Dado>}
-          {fa && <Dado nome="Frasco">{r.linhas.length > 1 ? fa.nome : fa.nome.replace(`${l0?.substancia} · `, '')}{fa.diluenteMl ? ` + ${fmtNum(fa.diluenteMl)} mL` : ''}</Dado>}
-          {fa?.concentracao != null && <Dado nome="Concentração">{fmtNum(fa.concentracao)} mg/mL</Dado>}
-          <Dado nome="Situação">{ROTULO_ESTADO[r.estado]}</Dado>
-          {r.ciclo && <Dado nome="Ciclo">{r.ciclo.diasOn} dias sim / {r.ciclo.diasOff} não</Dado>}
-          {r.fases.length > 0 && <Dado nome="Dose registrada">{r.fases.map((f) => f.dose).join(' → ')}</Dado>}
+          {l0 && <Dado nome={t('Frequência')}>{l0.frequencia}</Dado>}
+          {fa && <Dado nome={t('Frasco')}>{r.linhas.length > 1 ? fa.nome : fa.nome.replace(`${l0?.substancia} · `, '')}{fa.diluenteMl ? ` + ${fmtNum(fa.diluenteMl)} mL` : ''}</Dado>}
+          {fa?.concentracao != null && <Dado nome={t('Concentração')}>{fmtNum(fa.concentracao)} mg/mL</Dado>}
+          <Dado nome={t('Situação')}>{ROTULO_ESTADO[r.estado]}</Dado>
+          {r.ciclo && <Dado nome={t('Ciclo')}>{t('{on} dias sim / {off} não', { on: r.ciclo.diasOn, off: r.ciclo.diasOff })}</Dado>}
+          {r.fases.length > 0 && <Dado nome={t('Dose registrada')}>{r.fases.map((f) => f.dose).join(' → ')}</Dado>}
         </dl>
         {r.linhas.length > 1 && (
           <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm text-suave">
             {r.linhas.map((l, k) => (
               <li key={k}>
                 <b className="text-texto">{l.substancia}</b>
-                {l.blend && ' (blend)'} · dose informada {l.dose} · {l.frequencia} · {l.aderencia.feitas} de {l.aderencia.previstas} feitas
+                {l.blend && ' (blend)'} · {t('dose informada {dose}', { dose: l.dose })} · {l.frequencia} · {t('{feitas} de {previstas} feitas', { feitas: l.aderencia.feitas, previstas: l.aderencia.previstas })}
               </li>
             ))}
           </ul>
@@ -163,27 +163,27 @@ function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora:
       </section>
 
       <div data-bloco className="flex flex-wrap gap-3">
-        <Cartao nome="Doses feitas">
+        <Cartao nome={t('Doses feitas')}>
           <span className="text-xl font-semibold">
-            {a.feitas} <span className="text-sm font-normal text-fraco">de {a.previstas}{a.percentual !== null ? ` · ${a.percentual}%` : ''}</span>
+            {a.feitas} <span className="text-sm font-normal text-fraco">{t('de {n}', { n: a.previstas })}{a.percentual !== null ? ` · ${a.percentual}%` : ''}</span>
           </span>
         </Cartao>
-        <Cartao nome="Frascos usados">
+        <Cartao nome={t('Frascos usados')}>
           <span className="text-xl font-semibold">
-            {r.frascos.length} {r.frascoAtualPct !== null && <span className="text-sm font-normal text-fraco">· atual {r.frascoAtualPct}%</span>}
+            {r.frascos.length} {r.frascoAtualPct !== null && <span className="text-sm font-normal text-fraco">· {t('atual {n}%', { n: r.frascoAtualPct })}</span>}
           </span>
         </Cartao>
         {peso && (
-          <Cartao nome="Peso">
+          <Cartao nome={t('Peso')}>
             <span className="text-xl">
               <Dif v={difPeso} unidade="kg" />
             </span>
             {peso.meta && (
               <>
                 <span className="text-sm text-fraco">
-                  Meta {fmtNum(peso.meta.meta, 1)} kg · faltam {fmtNum(peso.meta.faltam, 1)} kg
+                  {t('Meta')} {fmtNum(peso.meta.meta, 1)} kg · {t('faltam {n} kg', { n: fmtNum(peso.meta.faltam, 1) })}
                 </span>
-                <Barra fracao={peso.meta.fracao} rotulo="Caminho até a meta" />
+                <Barra fracao={peso.meta.fracao} rotulo={t('Caminho até a meta')} />
               </>
             )}
           </Cartao>
@@ -200,21 +200,21 @@ function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora:
 
       {peso && (
         <section data-bloco>
-          <Titulo>Evolução das medidas</Titulo>
+          <Titulo>{t('Evolução das medidas')}</Titulo>
           <table className="dados w-full border-collapse text-sm">
             <thead>
               <tr>
-                <th className={CABECA}>Medida</th>
-                <th className={`${CABECA} text-right`}>Início</th>
-                <th className={`${CABECA} text-right`}>Fim</th>
-                <th className={`${CABECA} text-right`}>Diferença</th>
-                <th className={`${CABECA} text-right`}>Tendência</th>
+                <th className={CABECA}>{t('Medida')}</th>
+                <th className={`${CABECA} text-right`}>{t('Início')}</th>
+                <th className={`${CABECA} text-right`}>{t('Fim')}</th>
+                <th className={`${CABECA} text-right`}>{t('Diferença')}</th>
+                <th className={`${CABECA} text-right`}>{t('Tendência')}</th>
               </tr>
             </thead>
             <tbody>
               {peso.evolucao.map((l) => (
                 <tr key={l.medida}>
-                  <td className={CELULA}>{l.medida}</td>
+                  <td className={CELULA}>{tSe(l.medida)}</td>
                   <td className={`${CELULA} text-right`}>{fmtNum(l.inicio, 1)}{l.unidade && ` ${l.unidade}`}</td>
                   <td className={`${CELULA} text-right`}>{fmtNum(l.fim, 1)}{l.unidade && ` ${l.unidade}`}</td>
                   <td className={`${CELULA} text-right`}><Dif v={l.dif} unidade={l.unidade} /></td>
@@ -228,53 +228,53 @@ function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora:
 
       {peso && (
         <section data-bloco className="max-w-[640px]">
-          <Titulo>Histórico de peso{peso.meta ? ' · meta definida pela pessoa' : ''}</Titulo>
-          <Grafico pontos={peso.serie} meta={peso.meta?.meta} unidade="kg" largura={560} altura={200} descricao="Peso no período do protocolo" />
+          <Titulo>{t('Histórico de peso')}{peso.meta ? ` · ${t('meta definida pela pessoa')}` : ''}</Titulo>
+          <Grafico pontos={peso.serie} meta={peso.meta?.meta} unidade="kg" largura={560} altura={200} descricao={t('Peso no período do protocolo')} />
         </section>
       )}
 
       <section data-bloco>
-        <Titulo>Aderência · {r.diaria ? 'um quadrado por dose prevista' : 'uma casa por dose prevista'}</Titulo>
+        <Titulo>{t('Aderência')} · {r.diaria ? t('um quadrado por dose prevista') : t('uma casa por dose prevista')}</Titulo>
         <Casas casas={r.casas} diaria={r.diaria} />
-        {a.foraDaAgenda > 0 && <p className="m-0 mt-1 text-sm text-fraco">Fora da agenda (registro avulso): {a.foraDaAgenda}</p>}
+        {a.foraDaAgenda > 0 && <p className="m-0 mt-1 text-sm text-fraco">{t('Fora da agenda (registro avulso): {n}', { n: a.foraDaAgenda })}</p>}
       </section>
 
       {peso && peso.semanas.length > 0 && r.fases.length > 0 && (
         <section data-bloco className="max-w-[640px]">
-          <Titulo>Peso por semana × dose registrada</Titulo>
+          <Titulo>{t('Peso por semana × dose registrada')}</Titulo>
           <div className="mb-2 flex flex-wrap gap-3">
             {r.fases.map((f, k) => peso.mediasFase[k].media !== null && (
               <div key={k} className={`min-w-[150px] flex-1 rounded-xl border px-3 py-2 ${k % 2 ? 'border-acento' : 'border-linha'}`}>
-                <div className="text-sm text-fraco">{f.dose} · {peso.mediasFase[k].semanas} semana{peso.mediasFase[k].semanas === 1 ? '' : 's'}</div>
+                <div className="text-sm text-fraco">{f.dose} · {peso.mediasFase[k].semanas === 1 ? t('1 semana') : t('{n} semanas', { n: peso.mediasFase[k].semanas })}</div>
                 <div className="text-lg font-semibold">
-                  {peso.mediasFase[k].media! > 0 ? '+' : peso.mediasFase[k].media! < 0 ? '−' : ''}{fmtNum(Math.abs(peso.mediasFase[k].media!), 2)} kg<span className="text-sm font-normal text-fraco"> /semana em média</span>
+                  {peso.mediasFase[k].media! > 0 ? '+' : peso.mediasFase[k].media! < 0 ? '−' : ''}{fmtNum(Math.abs(peso.mediasFase[k].media!), 2)} kg<span className="text-sm font-normal text-fraco"> {t('/semana em média')}</span>
                 </div>
               </div>
             ))}
           </div>
           <SemanasDose semanas={peso.semanas} fases={r.fases} medias={peso.mediasFase} />
-          <p className="m-0 mt-1 text-sm text-fraco">Linha tracejada = média de cada fase. Compara só os seus registros; não mostra causa.</p>
+          <p className="m-0 mt-1 text-sm text-fraco">{t('Linha tracejada = média de cada fase.')} {t('Compara só os seus registros; não mostra causa.')}</p>
         </section>
       )}
 
       {r.escalas.length > 0 && (
         <section data-bloco className="max-w-[640px]">
-          <Titulo>Minhas escalas × dose registrada</Titulo>
+          <Titulo>{t('Minhas escalas × dose registrada')}</Titulo>
           <EscalasDose escalas={r.escalas} fases={r.fases} inicio={r.inicio} ate={r.ate} cor={corEscala} />
           <p className="m-0 mt-1 flex flex-wrap gap-x-3 text-sm text-fraco">
             {r.escalas.map((e, k) => (
-              <span key={e.id}><span aria-hidden="true" className="inline-block h-[3px] w-3.5 rounded-full align-middle" style={{ background: corEscala(k) }} /> {e.nome} (10 = {e.dezMelhor ? 'melhor' : 'pior'})</span>
+              <span key={e.id}><span aria-hidden="true" className="inline-block h-[3px] w-3.5 rounded-full align-middle" style={{ background: corEscala(k) }} /> {e.nome} (10 = {e.dezMelhor ? t('melhor') : t('pior')})</span>
             ))}
-            <span>Compara só os seus registros; não mostra causa.</span>
+            <span>{t('Compara só os seus registros; não mostra causa.')}</span>
           </p>
           <table className="dados mt-2 w-full border-collapse text-sm">
             <thead>
               <tr>
-                <th className={CABECA}>Escala</th>
-                <th className={`${CABECA} text-right`}>Início</th>
-                <th className={`${CABECA} text-right`}>Fim</th>
-                <th className={`${CABECA} text-right`}>Diferença</th>
-                {r.fases.map((f, k) => <th key={k} className={`${CABECA} text-right`}>Média {f.dose}</th>)}
+                <th className={CABECA}>{t('Escala')}</th>
+                <th className={`${CABECA} text-right`}>{t('Início')}</th>
+                <th className={`${CABECA} text-right`}>{t('Fim')}</th>
+                <th className={`${CABECA} text-right`}>{t('Diferença')}</th>
+                {r.fases.map((f, k) => <th key={k} className={`${CABECA} text-right`}>{t('Média {dose}', { dose: f.dose })}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -294,15 +294,15 @@ function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora:
 
       {r.locais.length > 0 && (
         <section data-bloco>
-          <Titulo>Locais de aplicação</Titulo>
+          <Titulo>{t('Locais de aplicação')}</Titulo>
           <MapaLocais locais={r.locais} />
-          <p className="m-0 mt-1 text-sm text-fraco">Figura: react-body-highlighter (MIT)</p>
+          <p className="m-0 mt-1 text-sm text-fraco">{t('Figura: react-body-highlighter (MIT)')}</p>
         </section>
       )}
 
       {r.anotacoes.length > 0 && (
         <section data-bloco>
-          <Titulo>Anotações das doses</Titulo>
+          <Titulo>{t('Anotações das doses')}</Titulo>
           <ul className="m-0 flex list-none flex-col p-0 text-sm">
             {r.anotacoes.map((n, k) => (
               <li key={k} className="border-b border-sup2 py-1.5 break-words">
@@ -321,7 +321,7 @@ function FotoGrande({ foto, rotulo, peso, depois }: { foto: Foto; rotulo: string
   return (
     <figure className="m-0 flex min-w-0 flex-1 flex-col gap-1.5">
       <div className="foto-ad relative h-72 overflow-hidden rounded-xl bg-sup2">
-        {url && <img src={url} alt={`${rotulo}: foto de ${dataBr(foto.data)}`} className="h-full w-full object-cover" />}
+        {url && <img src={url} alt={t('{rotulo}: foto de {data}', { rotulo, data: dataBr(foto.data) })} className="h-full w-full object-cover" />}
         <span className={`absolute top-2 left-2 rounded-full px-3 py-1 text-sm font-semibold ${depois ? 'bg-texto text-sup' : 'bg-sup text-texto'}`}>{rotulo}</span>
       </div>
       <figcaption className="flex justify-between gap-2 text-sm">
@@ -339,27 +339,27 @@ function FolhaAntesDepois({ r, antes, depois, medicoes, meta, pessoa, quebra }: 
   return (
     <Folha classe={quebra ? 'quebra' : ''}>
       <div data-bloco data-quebra={quebra || undefined}>
-        <Cabeca titulo="Antes e depois" sub={[r.nome, pessoa?.nome].filter(Boolean).join(' · ')} />
+        <Cabeca titulo={t('Antes e depois')} sub={[r.nome, pessoa?.nome].filter(Boolean).join(' · ')} />
         <div className="mt-4 text-center">
-          <div className="text-2xl font-semibold">{dias} dia{dias === 1 ? '' : 's'}</div>
+          <div className="text-2xl font-semibold">{dias === 1 ? t('1 dia') : t('{n} dias', { n: dias })}</div>
           <div className="text-sm text-fraco">
-            {dataBr(antes.data)} → {dataBr(depois.data)} · {doses} dose{doses === 1 ? '' : 's'} registrada{doses === 1 ? '' : 's'}
+            {dataBr(antes.data)} → {dataBr(depois.data)} · {doses === 1 ? t('1 dose registrada') : t('{n} doses registradas', { n: doses })}
           </div>
         </div>
         <div className="mt-4 flex gap-3">
-          <FotoGrande foto={antes} rotulo="Antes" peso={n.pesoAntes} />
-          <FotoGrande foto={depois} rotulo="Depois" peso={n.pesoDepois} depois />
+          <FotoGrande foto={antes} rotulo={t('Antes')} peso={n.pesoAntes} />
+          <FotoGrande foto={depois} rotulo={t('Depois')} peso={n.pesoDepois} depois />
         </div>
         {(n.difs.length > 0 || n.meta) && (
           <div className="mt-4 flex flex-wrap gap-3">
             {n.difs.map((d) => (
-              <Cartao key={d.medida} nome={d.medida}>
+              <Cartao key={d.medida} nome={tSe(d.medida)}>
                 <span className="text-lg"><Dif v={d.dif} unidade={d.unidade} /></span>
               </Cartao>
             ))}
             {n.meta && (
-              <Cartao nome={`Meta ${fmtNum(n.meta.meta, 1)} kg`}>
-                <span className="text-lg font-semibold">faltam {fmtNum(n.meta.faltam, 1)} kg</span>
+              <Cartao nome={`${t('Meta')} ${fmtNum(n.meta.meta, 1)} kg`}>
+                <span className="text-lg font-semibold">{t('faltam {n} kg', { n: fmtNum(n.meta.faltam, 1) })}</span>
               </Cartao>
             )}
           </div>
@@ -372,9 +372,9 @@ function FolhaAntesDepois({ r, antes, depois, medicoes, meta, pessoa, quebra }: 
 function Miniatura({ foto, marca, aoTocar }: { foto: Foto; marca?: 'Antes' | 'Depois'; aoTocar: () => void }) {
   const url = useUrlObjeto(foto.blob)
   return (
-    <button type="button" onClick={aoTocar} aria-pressed={!!marca} aria-label={`Foto de ${dataBr(foto.data)}${marca ? ` (${marca.toLowerCase()})` : ''}`} className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-sup2 ${marca ? 'outline-2 outline-offset-1 outline-acento' : ''}`}>
+    <button type="button" onClick={aoTocar} aria-pressed={!!marca} aria-label={`${t('Foto de {data}', { data: dataBr(foto.data) })}${marca ? ` (${t(marca).toLowerCase()})` : ''}`} className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-sup2 ${marca ? 'outline-2 outline-offset-1 outline-acento' : ''}`}>
       {url && <img src={url} alt="" className="h-full w-full object-cover" />}
-      {marca && <span className="absolute top-1 left-1 rounded bg-sup px-1 text-sm font-semibold text-texto">{marca}</span>}
+      {marca && <span className="absolute top-1 left-1 rounded bg-sup px-1 text-sm font-semibold text-texto">{t(marca)}</span>}
     </button>
   )
 }
@@ -439,7 +439,7 @@ function Exportar({ id }: { id?: string }) {
   }, [r, comRelatorio, ad?.antes.id, ad?.depois.id, pessoa, todasFotos])
 
   if (!base || !todasFotos) return <Tela><Carregando /></Tela>
-  if (!r || !p) return <NaoAchou titulo="Protocolo não encontrado" para="/protocolos" rotulo="Ver protocolos" />
+  if (!r || !p) return <NaoAchou titulo={t('Protocolo não encontrado')} para="/protocolos" rotulo={t('Ver protocolos')} />
 
   const nada = !comRelatorio && !ad
   const documento = (
@@ -457,48 +457,48 @@ function Exportar({ id }: { id?: string }) {
     <div className="relatorio mx-auto flex w-full max-w-[480px] flex-col gap-4 px-5 pt-[max(12px,env(safe-area-inset-top))] pb-8 print:max-w-none print:gap-0 print:p-0">
       <div className="flex flex-col gap-3 print:hidden">
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => voltarOu(`/protocolos/${p.id}`)} aria-label="Voltar" className="icone-btn -ml-2.5"><IcoVoltar /></button>
+          <button type="button" onClick={() => voltarOu(`/protocolos/${p.id}`)} aria-label={t('Voltar')} className="icone-btn -ml-2.5"><IcoVoltar /></button>
           <div className="flex min-w-0 flex-col">
-            <span className="text-sm font-medium text-fraco">Exportar</span>
+            <span className="text-sm font-medium text-fraco">{t('Exportar')}</span>
             <span className="text-2xl font-semibold break-words">{r.nome}</span>
           </div>
         </div>
         <label className="card flex min-h-[64px] items-center gap-3 p-4">
           <span className="flex flex-1 flex-col">
-            <b className="text-base font-semibold">Relatório do protocolo</b>
-            <span className="text-sm text-fraco">Doses, medidas, gráficos e anotações</span>
+            <b className="text-base font-semibold">{t('Relatório do protocolo')}</b>
+            <span className="text-sm text-fraco">{t('Doses, medidas, gráficos e anotações')}</span>
           </span>
           <input type="checkbox" className="h-6 w-6 shrink-0" checked={comRelatorio} onChange={(e) => setComRelatorio(e.target.checked)} />
         </label>
         <div className={`card flex flex-col gap-3 p-4 ${comAD && podeAD ? 'border-acento' : ''}`}>
           <label className="flex min-h-11 items-center gap-3">
             <span className="flex flex-1 flex-col">
-              <b className="text-base font-semibold">Gerar antes e depois</b>
-              <span className="text-sm text-fraco">{podeAD ? 'Página só com duas fotos' : acompanharDe(p).fotos ? 'Precisa de pelo menos 2 fotos (aba Peso)' : 'Fotos desligadas em Acompanhar'}</span>
+              <b className="text-base font-semibold">{t('Gerar antes e depois')}</b>
+              <span className="text-sm text-fraco">{podeAD ? t('Página só com duas fotos') : acompanharDe(p).fotos ? t('Precisa de pelo menos 2 fotos (aba Peso)') : t('Fotos desligadas em Acompanhar')}</span>
             </span>
             <input type="checkbox" role="switch" className="h-6 w-6 shrink-0" disabled={!podeAD} checked={comAD && podeAD} onChange={(e) => setComAD(e.target.checked)} />
           </label>
           {ad && (
             <>
               <div className="flex flex-col gap-2">
-                <span className="text-sm font-semibold">Escolha as fotos</span>
-                <Chips rotulo="Tocar na foto troca" opcoes={[{ v: 'antes', t: 'Trocar antes' }, { v: 'depois', t: 'Trocar depois' }]} valor={trocando} aoMudar={setTrocando} />
+                <span className="text-sm font-semibold">{t('Escolha as fotos')}</span>
+                <Chips rotulo={t('Tocar na foto troca')} opcoes={[{ v: 'antes', t: t('Trocar antes') }, { v: 'depois', t: t('Trocar depois') }]} valor={trocando} aoMudar={setTrocando} />
               </div>
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {fotos.map((f) => <Miniatura key={f.id} foto={f} marca={f.id === ad.antes.id ? 'Antes' : f.id === ad.depois.id ? 'Depois' : undefined} aoTocar={() => tocar(f)} />)}
               </div>
               <div className="flex flex-col text-sm">
-                <span><b>Antes</b> · {dataBr(ad.antes.data)}{ad.antes.id === fotos[0].id ? <span className="text-fraco"> · sugerida: a primeira</span> : ''}</span>
-                <span><b>Depois</b> · {dataBr(ad.depois.data)}{ad.depois.id === fotos[fotos.length - 1].id ? <span className="text-fraco"> · sugerida: a última</span> : ''}</span>
+                <span><b>{t('Antes')}</b> · {dataBr(ad.antes.data)}{ad.antes.id === fotos[0].id ? <span className="text-fraco"> {t('· sugerida: a primeira')}</span> : ''}</span>
+                <span><b>{t('Depois')}</b> · {dataBr(ad.depois.data)}{ad.depois.id === fotos[fotos.length - 1].id ? <span className="text-fraco"> {t('· sugerida: a última')}</span> : ''}</span>
               </div>
-              <p className="m-0 text-sm text-fraco">Toque numa foto para trocar. As fotos não saem do aparelho até você compartilhar o PDF.</p>
+              <p className="m-0 text-sm text-fraco">{t('Toque numa foto para trocar. As fotos não saem do aparelho até você compartilhar o PDF.')}</p>
             </>
           )}
         </div>
         <button type="button" className="btn-primario" disabled={nada} onClick={() => window.print()}>
-          <IcoDownload tam={20} /> Gerar PDF{paginas && !nada ? ` · ${paginas} página${paginas === 1 ? '' : 's'}` : ''}
+          <IcoDownload tam={20} /> {t('Gerar PDF')}{paginas && !nada ? ` · ${paginas === 1 ? t('1 página') : t('{n} páginas', { n: paginas })}` : ''}
         </button>
-        {!nada && <h2 className="mt-2 text-xl font-semibold">Prévia</h2>}
+        {!nada && <h2 className="mt-2 text-xl font-semibold">{t('Prévia')}</h2>}
       </div>
 
       {!nada && <article className="relatorio-doc card p-4 print:rounded-none print:border-0 print:p-0">{documento}</article>}

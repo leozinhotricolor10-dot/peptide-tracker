@@ -67,8 +67,8 @@ const gravarConfig = (chave, valor) => page.evaluate(async ([k, v]) => {
   await new Promise((ok) => { const t = db.transaction('config', 'readwrite'); t.objectStore('config').put({ chave: k, valor: v }); t.oncomplete = ok })
   db.close()
 }, [chave, valor])
-/** Tela sem rolagem lateral, sem alvo < 44 px (checkbox e opção contam pela linha inteira) e sem texto em inglês. */
-const conferirTela = async (onde, raiz = '#root') => {
+/** Tela sem rolagem lateral, sem alvo < 44 px (checkbox e opção contam pela linha inteira) e sem texto em inglês (com o app em pt). */
+const conferirTela = async (onde, raiz = '#root', emIngles = false) => {
   const larg = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
   if (larg[0] > larg[1]) throw new Error(`${onde}: rolagem lateral ${larg.join(' > ')}`)
   const pequenos = await page.evaluate((r) =>
@@ -79,6 +79,7 @@ const conferirTela = async (onde, raiz = '#root') => {
       .filter((x) => x.r.height < 43.5 || x.r.width < 43.5)
       .map((x) => `${x.t} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`), raiz)
   if (pequenos.length) throw new Error(`${onde}: alvo pequeno ${pequenos.join(', ')}`)
+  if (emIngles) return
   const ingles = (await page.locator(raiz).first().innerText()).match(/\b(Share|Cancel|Download|Error|undefined|NaN|null|Storage|Send|Backup saved)\b/g)
   if (ingles) throw new Error(`${onde}: texto em inglês ${ingles.join(', ')}`)
 }
@@ -1599,6 +1600,93 @@ await passo('backup: exportação nova sem o campo "tema"; backups antigos com "
     igual((await estadoTema()).join(' '), TEMA_CLARO, `claro depois de importar (tema "${valor}")`)
   }
 })
+// ---------- versão em inglês ----------
+/** Textos que a própria pessoa digitou (nomes de substância, protocolo, escala, notas): ficam como ela escreveu. */
+const textosDaPessoa = () => page.evaluate(async () => {
+  const r = indexedDB.open('peptide-tracker')
+  const db = await new Promise((ok, falha) => { r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error) })
+  const tudo = (t) => new Promise((ok) => { const q = db.transaction(t).objectStore(t).getAll(); q.onsuccess = () => ok(q.result) })
+  const [subs, prots, apls, meds, cfg] = await Promise.all(['substancias', 'protocolos', 'aplicacoes', 'medicoes', 'config'].map(tudo))
+  db.close()
+  return [
+    ...subs.flatMap((s) => [s.nome, ...(s.componentes ?? []).map((c) => c.nome)]),
+    ...prots.flatMap((p) => [p.nome, ...(p.escalas ?? []).map((e) => e.nome)]),
+    ...apls.map((a) => a.observacao),
+    ...meds.map((m) => m.nota),
+    cfg.find((c) => c.chave === 'pessoa')?.valor?.nome,
+  ].filter(Boolean).sort((a, b) => b.length - a.length)
+})
+/** Palavras e acentos do português que não podem sobrar com o app em inglês. */
+const PT = /\b(Hoje|Protocolos?|Peso|Estoque|Configurações|Salvar|Cancelar|Registrar|Voltar|Frasco|Nenhum|Apagar|Antes|Depois|Semana|dias?)\b|ção|ções|ões|ã/
+const varrerIngles = async (onde) => {
+  let texto = await page.locator('#root').first().innerText()
+  for (const nome of await textosDaPessoa()) texto = texto.split(nome).join(' ')
+  const achou = texto.split('\n').filter((l) => PT.test(l))
+  if (achou.length) throw new Error(`${onde}: português com o app em inglês: ${achou.slice(0, 3).join(' | ')}`)
+  await conferirTela(`${onde} (375, en)`, '#root', true)
+}
+const primeiroProtocolo = () => page.evaluate(async () => {
+  const r = indexedDB.open('peptide-tracker')
+  const db = await new Promise((ok, falha) => { r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error) })
+  const ps = await new Promise((ok) => { const q = db.transaction('protocolos').objectStore('protocolos').getAll(); q.onsuccess = () => ok(q.result) })
+  db.close()
+  return ps[0].id
+})
+
+await passo('idioma: English em Configurações troca o app na hora, grava no aparelho e não pede o aceite de novo', async () => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto(BASE + '#/ajustes')
+  await page.getByLabel('Idioma · Language').selectOption('en')
+  await page.getByRole('heading', { name: 'Settings' }).waitFor()
+  igual(await lerConfig('idioma'), 'en', 'idioma gravado')
+  igual(await page.evaluate(() => document.documentElement.lang), 'en-US', '<html lang>')
+  await page.reload()
+  await page.getByRole('heading', { name: 'Settings' }).waitFor()
+  igual(page.url().includes('boas-vindas'), false, 'aceite continua valendo')
+})
+
+await passo('idioma: Hoje e Protocolos em inglês (375 px), datas no formato en e nenhuma palavra em português nas telas principais', async () => {
+  await page.goto(BASE + '#/hoje')
+  await page.getByRole('heading', { name: "Today's doses" }).waitFor()
+  await page.getByRole('navigation').getByRole('link', { name: 'Protocols' }).waitFor()
+  await varrerIngles('Hoje')
+  await page.goto(BASE + '#/protocolos')
+  await page.getByRole('heading', { name: 'Protocols' }).first().waitFor()
+  await varrerIngles('Protocolos')
+  const id = await primeiroProtocolo()
+  for (const rota of ['#/protocolos/' + id, '#/protocolos/' + id + '/acompanhar', '#/estoque', '#/peso', '#/ajustes', '#/ajustes/backup', '#/ajustes/lembretes', '#/ajustes/pessoa', '#/sobre', '#/termos', '#/privacidade']) {
+    await page.goto(BASE + rota)
+    await page.locator('h1').first().waitFor()
+    await page.waitForTimeout(300)
+    await varrerIngles(rota)
+  }
+})
+
+await passo('idioma: relatório do protocolo em inglês (texto, datas mm/dd/aaaa e números com ponto)', async () => {
+  const id = await primeiroProtocolo()
+  await page.goto(BASE + '#/protocolos/' + id + '/relatorio')
+  await page.locator('.relatorio-doc').getByText('Protocol report').waitFor()
+  await page.getByRole('button', { name: /^Create PDF/ }).waitFor()
+  const doc = await page.locator('.relatorio-doc').innerText()
+  if (!doc.includes('Personal log entered by the user. Not medical advice.')) throw new Error('aviso do relatório sem tradução')
+  const hoje = await page.evaluate(() => new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }))
+  if (!doc.includes(`Created on ${hoje}`)) throw new Error(`data do relatório fora do formato en (${hoje})`)
+  if (/\d,\d/.test(doc.replace(/\d{1,3}(,\d{3})+/g, ''))) throw new Error('número com vírgula decimal no relatório em inglês')
+  await varrerIngles('relatório')
+})
+
+await passo('idioma: voltar para Português em Settings deixa tudo como antes', async () => {
+  await page.goto(BASE + '#/ajustes')
+  await page.getByLabel('Idioma · Language').selectOption('pt')
+  await page.getByRole('heading', { name: 'Configurações' }).waitFor()
+  igual(await lerConfig('idioma'), 'pt', 'idioma gravado')
+  igual(await page.evaluate(() => document.documentElement.lang), 'pt-BR', '<html lang>')
+  await page.goto(BASE + '#/hoje')
+  await page.getByRole('heading', { name: 'Doses de hoje' }).waitFor()
+  await conferirTela('Hoje de volta em pt (375)')
+  await page.setViewportSize({ width: 390, height: 844 })
+})
+
 await passo('nenhum erro ou aviso no console e nenhum HTTP com erro', async () => {
   if (problemas.length) throw new Error(problemas.join(' | '))
 })

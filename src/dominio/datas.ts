@@ -1,4 +1,9 @@
 // Utilitários de data no horário local do aparelho (sem bibliotecas).
+// Em português os textos são montados aqui; em inglês vêm do Intl (en-US: 12/07/2026, Oct 5).
+import { idioma, t } from '../i18n.ts'
+
+const emIngles = () => idioma() === 'en'
+const intl = (dia: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', o).format(parseDia(dia))
 
 export function pad(n: number): string {
   return String(n).padStart(2, '0')
@@ -53,52 +58,70 @@ const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'S�
 export const SEMANA_CURTA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
 export function nomeMes(m: number): string {
-  return MESES[m]
+  return emIngles() ? intl(`2000-${pad(m + 1)}-01`, { month: 'long' }) : MESES[m]
 }
 
-/** 'Quarta, 4 de novembro' */
+/** 'dom' / 'Sun' (0 = domingo) */
+export function diaCurto(d: number): string {
+  return emIngles() ? intl(`2000-01-${pad(2 + d)}`, { weekday: 'short' }) : SEMANA_CURTA[d]
+}
+
+/** 'Quarta, 4 de novembro' / 'Wednesday, November 4' */
 export function dataLonga(dia: string): string {
+  if (emIngles()) return intl(dia, { weekday: 'long', month: 'long', day: 'numeric' })
   const d = parseDia(dia)
   return `${SEMANA[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`
 }
 
-/** '4 de novembro' */
+/** '4 de novembro' / 'November 4' */
 export function dataMedia(dia: string): string {
+  if (emIngles()) return intl(dia, { month: 'long', day: 'numeric' })
   const d = parseDia(dia)
   return `${d.getDate()} de ${MESES[d.getMonth()]}`
 }
 
-/** '04/11' */
+/** '04/11' / '11/04' */
 export function dataCurta(dia: string): string {
+  if (emIngles()) return intl(dia, { month: '2-digit', day: '2-digit' })
   const d = parseDia(dia)
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`
 }
 
-/** '04/11/2026' */
+/** '04/11/2026' / '11/04/2026' */
 export function dataBr(dia: string): string {
+  if (emIngles()) return intl(dia, { month: '2-digit', day: '2-digit', year: 'numeric' })
   const d = parseDia(dia)
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
 }
 
-/** '5 out' */
+/** '5 out' / 'Oct 5' */
 export function dataEixo(dia: string): string {
+  if (emIngles()) return intl(dia, { month: 'short', day: 'numeric' })
   const d = parseDia(dia)
   return `${d.getDate()} ${MESES_CURTOS[d.getMonth()]}`
 }
 
-/** '14/out' (formato dos cartões de protocolo e frasco) */
+/** '14/out' / 'Oct 14' (formato dos cartões de protocolo e frasco) */
 export function dataDiaMes(dia: string): string {
+  if (emIngles()) return intl(dia, { month: 'short', day: 'numeric' })
   const d = parseDia(dia)
   return `${d.getDate()}/${MESES_CURTOS[d.getMonth()]}`
+}
+
+/** '9 a 15 de nov' / 'Nov 9 – 15' */
+export function intervaloDias(a: string, b: string): string {
+  if (emIngles()) return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).formatRange(parseDia(a), parseDia(b))
+  const [da, db] = [dataDiaMes(a).split('/'), dataDiaMes(b).split('/')]
+  return da[1] === db[1] ? `${da[0]} a ${db[0]} de ${db[1]}` : `${da[0]} de ${da[1]} a ${db[0]} de ${db[1]}`
 }
 
 /** 'Hoje', 'Amanhã', 'Ontem' ou 'Sábado' / '12/11' */
 export function diaRelativo(dia: string, hoje: string): string {
   const dif = difDias(hoje, dia)
-  if (dif === 0) return 'Hoje'
-  if (dif === 1) return 'Amanhã'
-  if (dif === -1) return 'Ontem'
-  if (dif > 1 && dif < 7) return SEMANA[diaSemana(dia)]
+  if (dif === 0) return t('Hoje')
+  if (dif === 1) return t('Amanhã')
+  if (dif === -1) return t('Ontem')
+  if (dif > 1 && dif < 7) return emIngles() ? intl(dia, { weekday: 'long' }) : SEMANA[diaSemana(dia)]
   return dataCurta(dia)
 }
 

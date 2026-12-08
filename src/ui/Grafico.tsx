@@ -3,6 +3,7 @@
 import { useId } from 'react'
 import { dataEixo, difDias } from '../dominio/datas.ts'
 import { fmtNum } from '../dominio/calculos.ts'
+import { t } from '../i18n.ts'
 
 export interface Ponto {
   dia: string
@@ -14,7 +15,7 @@ export function Grafico({ pontos, marcos = [], unidade, altura = 170, largura = 
   const W = largura
   const H = altura
   const m = { e: 42, d: 10, t: 18, b: 28 }
-  if (pontos.length === 0) return <p className="m-0 py-8 text-center text-sm text-fraco">Sem registros no período.</p>
+  if (pontos.length === 0) return <p className="m-0 py-8 text-center text-sm text-fraco">{t('Sem registros no período.')}</p>
   const ordenados = [...pontos].sort((a, b) => a.dia.localeCompare(b.dia))
   const d0 = ordenados[0].dia
   const d1 = ordenados[ordenados.length - 1].dia
@@ -32,7 +33,7 @@ export function Grafico({ pontos, marcos = [], unidade, altura = 170, largura = 
   // um marco por dia (vários protocolos no mesmo dia viram "Início de N protocolos")
   const porDia = new Map<string, string[]>()
   for (const k of marcos) if (k.dia >= d0 && k.dia <= d1) porDia.set(k.dia, [...(porDia.get(k.dia) ?? []), k.rotulo])
-  const marcosVis = [...porDia.entries()].map(([dia, rs]) => ({ dia, rotulo: rs.length > 1 ? `Início de ${rs.length} protocolos` : rs[0] }))
+  const marcosVis = [...porDia.entries()].map(([dia, rs]) => ({ dia, rotulo: rs.length > 1 ? t('Início de {n} protocolos', { n: rs.length }) : rs[0] }))
   const meio = ordenados[Math.floor(ordenados.length / 2)].dia
   const eixo = [...new Set([d0, meio, d1])]
   return (
@@ -63,7 +64,7 @@ export function Grafico({ pontos, marcos = [], unidade, altura = 170, largura = 
         {meta !== undefined && (
           <g>
             <line x1={m.e} x2={W - m.d} y1={y(meta)} y2={y(meta)} className="stroke-ok" strokeWidth="1.5" strokeDasharray="5 4" />
-            <text x={W - m.d} y={y(meta) + (y(meta) < m.t + 16 ? 16 : -5)} textAnchor="end" fontSize="13" fontWeight="600" className="fill-ok">Meta {fmtNum(meta, 1)} {unidade}</text>
+            <text x={W - m.d} y={y(meta) + (y(meta) < m.t + 16 ? 16 : -5)} textAnchor="end" fontSize="13" fontWeight="600" className="fill-ok">{t('Meta')} {fmtNum(meta, 1)} {unidade}</text>
           </g>
         )}
         <polyline key={linha} points={linha} pathLength={1} className="grafico-linha" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
@@ -72,7 +73,7 @@ export function Grafico({ pontos, marcos = [], unidade, altura = 170, largura = 
           <text key={d} x={x(d)} y={H - 6} textAnchor={d === d0 ? 'start' : d === d1 ? 'end' : 'middle'} fontSize="14" className="fill-fraco">{dataEixo(d)}</text>
         ))}
       </svg>
-      <figcaption className="sr-only">Valores em {unidade}</figcaption>
+      <figcaption className="sr-only">{t('Valores em {u}', { u: unidade })}</figcaption>
     </figure>
   )
 }

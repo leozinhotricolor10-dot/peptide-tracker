@@ -8,6 +8,7 @@
 import type { Aplicacao, Frasco, ItemProtocolo, UnidadeDose } from './tipos.ts'
 import { UNIDADES_POR_ML, concentracaoDoFrasco, fmtNum, marcaDaSeringa, unidadesNaSeringa, volumeDaDoseMl } from './calculos.ts'
 import { frascoDaVez } from './estoque.ts'
+import { t, tSe } from '../i18n.ts'
 
 /** Só o que a conta precisa do frasco (serve também para o frasco que o cadastro ainda vai criar). */
 export type FrascoDaConta = Pick<Frasco, 'status' | 'mgTotal' | 'diluenteMl'>
@@ -135,13 +136,13 @@ const NBSP = ' '
 
 /** "10 un" ou "7,5 un" (até 1 casa). Espaço que não quebra: o número nunca se separa do rótulo. */
 export function fmtUnidades(n: number): string {
-  const t = n > 0 && n < 0.05 ? 'menos de 0,1' : fmtNum(n, 1)
-  return `${t}${NBSP}un`
+  const txt = n > 0 && n < 0.05 ? t('menos de {n}', { n: fmtNum(0.1) }) : fmtNum(n, 1)
+  return `${txt}${NBSP}${t('un')}`
 }
 
 /** Unidades exatas por extenso, para a folha de dose: "10 unidades", "7,5 unidades", "1 unidade". */
 export function fmtUnidadesExtenso(n: number): string {
-  return `${fmtNum(n)}${NBSP}unidade${Math.abs(n - 1) < QUASE ? '' : 's'}`
+  return `${fmtNum(n)}${NBSP}${Math.abs(n - 1) < QUASE ? t('unidade') : t('unidades')}`
 }
 
 /**
@@ -149,14 +150,14 @@ export function fmtUnidadesExtenso(n: number): string {
  * descreve a conversão; nunca diz quanto puxar ou aplicar.
  */
 export function equivale(valor: number): string {
-  return Math.abs(valor) < 2 ? 'equivale' : 'equivalem'
+  return Math.abs(valor) < 2 ? t('equivale a') : t('equivalem a')
 }
 
 /** Texto fixo perto de toda conta de seringa. */
-export const SO_CONVERTE = 'O app só converte os números que você digitou. Ele não indica dose.'
+export const SO_CONVERTE = () => t('O app só converte os números que você digitou. Ele não indica dose.')
 
 /** "2 mg · 10 un", "0,1 mL · 10 un" ou só "2 mg" quando não dá para converter. */
 export function textoDoseUn(d: Pick<DoseUn, 'valor' | 'unidade' | 'unidades'>): string {
-  const massa = `${fmtNum(d.valor)}${NBSP}${d.unidade}`
+  const massa = `${fmtNum(d.valor)}${NBSP}${tSe(d.unidade)}`
   return d.unidades === null ? massa : `${massa} · ${fmtUnidades(d.unidades)}`
 }

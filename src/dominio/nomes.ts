@@ -1,5 +1,6 @@
 import type { ItemProtocolo, Protocolo, Substancia } from './tipos.ts'
 import { fmtNum } from './calculos.ts'
+import { t } from '../i18n.ts'
 
 export const MAX_NOME_PROTOCOLO = 40
 
@@ -9,7 +10,7 @@ export function nomeProtocolo(p: Pick<Protocolo, 'id' | 'nome'>, itens: ItemProt
   if (dado) return dado
   const mapa = Array.isArray(subs) ? new Map(subs.map((s) => [s.id, s])) : subs
   const primeiro = itens.filter((i) => i.protocoloId === p.id).sort((a, b) => a.ordem - b.ordem)[0]
-  return (primeiro && mapa.get(primeiro.substanciaId)?.nome) || 'Protocolo'
+  return (primeiro && mapa.get(primeiro.substanciaId)?.nome) || t('Protocolo')
 }
 
 /** 'BPC-157 · 5 mg'; não repete quando o nome já traz a quantidade ('GLOW 70 mg'). */
@@ -20,5 +21,5 @@ export function nomeComMg(nome: string, mg: number): string {
 }
 
 export function nomeSubstancia(id: string | undefined, subs: Map<string, Substancia>): string {
-  return (id && subs.get(id)?.nome) || 'Substância'
+  return (id && subs.get(id)?.nome) || t('Substância')
 }

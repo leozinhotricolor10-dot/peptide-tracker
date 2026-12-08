@@ -1,7 +1,8 @@
 // Arquivo de agenda (.ics) com alarme. Título genérico: o nome da substância nunca aparece.
 import { pad } from './datas.ts'
+import { t } from '../i18n.ts'
 
-export const TITULO_AGENDA = 'Lembrete'
+export const TITULO_AGENDA = () => t('Lembrete')
 
 function carimboLocal(d: Date): string {
   return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`
@@ -33,10 +34,10 @@ export function gerarIcs(eventos: EventoAgenda[], agora = new Date()): string {
       `DTSTAMP:${carimboUtc(agora)}`,
       `DTSTART:${carimboLocal(e.inicio)}`,
       `DTEND:${carimboLocal(fim)}`,
-      `SUMMARY:${TITULO_AGENDA}`,
+      `SUMMARY:${TITULO_AGENDA()}`,
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
-      `DESCRIPTION:${TITULO_AGENDA}`,
+      `DESCRIPTION:${TITULO_AGENDA()}`,
       'TRIGGER:PT0M',
       'END:VALARM',
       'END:VEVENT',

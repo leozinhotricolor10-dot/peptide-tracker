@@ -13,8 +13,9 @@ import { proximosSlots, slotsDoDia, type Slot } from '../dominio/agenda.ts'
 import { diaDe, instante, somaDias } from '../dominio/datas.ts'
 import { repo } from '../dados/index.ts'
 import { ehIOS, rodandoInstalado } from './instalar.ts'
+import { t } from '../i18n.ts'
 
-export const TEXTO_AVISO = 'Hora do seu registro'
+export const TEXTO_AVISO = () => t('Hora do seu registro')
 export const EVENTO_HORA_DOSE = 'pt:hora-dose'
 
 export type SuporteAviso = 'ok' | 'sem-suporte' | 'ios-sem-instalar'
@@ -59,11 +60,11 @@ async function mostrar(tag: string, extra: Partial<OpcoesAviso> = {}): Promise<b
   if (permissaoAtual() !== 'granted') return false
   // Caminhos relativos à pasta do app (no GitHub Pages ele vive em /peptide-tracker/).
   const base = import.meta.env.BASE_URL
-  const opcoes: OpcoesAviso = { body: 'Toque para abrir o app', tag, icon: `${base}pwa-192.png`, badge: `${base}pwa-192.png`, data: { url: `${base}#/hoje` }, ...extra }
+  const opcoes: OpcoesAviso = { body: t('Toque para abrir o app'), tag, icon: `${base}pwa-192.png`, badge: `${base}pwa-192.png`, data: { url: `${base}#/hoje` }, ...extra }
   const reg = await registro()
   try {
-    if (reg) await reg.showNotification(TEXTO_AVISO, opcoes)
-    else new Notification(TEXTO_AVISO, opcoes)
+    if (reg) await reg.showNotification(TEXTO_AVISO(), opcoes)
+    else new Notification(TEXTO_AVISO(), opcoes)
     return true
   } catch {
     return false

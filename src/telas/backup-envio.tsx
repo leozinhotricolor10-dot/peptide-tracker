@@ -13,21 +13,19 @@ import { useInstalacao } from '../sistema/instalar.ts'
 import { Dialogo } from '../ui/base.tsx'
 import { IcoAlerta, IcoCheck, IcoCompartilhar } from '../ui/icones.tsx'
 import { useToast } from '../ui/toast.tsx'
+import { t } from '../i18n.ts'
 
-export const TEXTO_RISCO = 'Seus dados ficam só neste aparelho. Se trocar de celular, limpar o navegador ou desinstalar o app, só o backup traz tudo de volta.'
-export const TEXTO_RISCO_IOS = 'No iPhone, o sistema pode apagar os dados de sites que ficam algumas semanas sem uso. Com o app instalado na Tela de Início, isso fica bem menos provável.'
-export const TEXTO_INSTALAR_IOS = 'Este app ainda não está na Tela de Início. Instalar ajuda a proteger seus dados.'
 
 /** Aviso de risco curto. No iPhone acrescenta o apagamento automático e, sem instalar, o pedido para instalar. */
 export function AvisoRisco({ compacto }: { compacto?: boolean }) {
   const inst = useInstalacao()
   return (
     <div className={`flex flex-col gap-2 text-sm leading-relaxed ${compacto ? 'text-aviso-texto' : 'caixa-aviso px-4 py-3 font-medium'}`}>
-      <p className="m-0">{TEXTO_RISCO}</p>
-      {inst.ios && <p className="m-0">{TEXTO_RISCO_IOS}</p>}
+      <p className="m-0">{t('Seus dados ficam só neste aparelho. Se trocar de celular, limpar o navegador ou desinstalar o app, só o backup traz tudo de volta.')}</p>
+      {inst.ios && <p className="m-0">{t('No iPhone, o sistema pode apagar os dados de sites que ficam algumas semanas sem uso. Com o app instalado na Tela de Início, isso fica bem menos provável.')}</p>}
       {inst.ios && !inst.instalado && (
         <p className="m-0">
-          {TEXTO_INSTALAR_IOS} <Link to="/instalar" className="link inline-flex text-aviso-texto underline">Como instalar</Link>
+          {t('Este app ainda não está na Tela de Início. Instalar ajuda a proteger seus dados.')} <Link to="/instalar" className="link inline-flex text-aviso-texto underline">{t('Como instalar')}</Link>
         </p>
       )}
     </div>
@@ -48,7 +46,7 @@ export function EstadoDoArmazenamento() {
   if (estado === 'protegido') {
     return (
       <span className="flex items-start gap-2 text-sm font-medium text-ok">
-        <IcoCheck tam={20} className="mt-0.5 shrink-0" /> Armazenamento protegido: o navegador não apaga os dados do app para liberar espaço.
+        <IcoCheck tam={20} className="mt-0.5 shrink-0" /> {t('Armazenamento protegido: o navegador não apaga os dados do app para liberar espaço.')}
       </span>
     )
   }
@@ -56,8 +54,8 @@ export function EstadoDoArmazenamento() {
     <span className="flex items-start gap-2 text-sm font-medium text-aviso-texto">
       <IcoAlerta tam={20} className="mt-0.5 shrink-0 text-aviso" />
       {estado === 'nao-protegido'
-        ? 'Não protegido: se faltar espaço, o navegador pode apagar os dados do app. Instalar o app e fazer backup ajudam.'
-        : 'Este navegador não informa se os dados do app ficam protegidos. O backup é a garantia.'}
+        ? t('Não protegido: se faltar espaço, o navegador pode apagar os dados do app. Instalar o app e fazer backup ajudam.')
+        : t('Este navegador não informa se os dados do app ficam protegidos. O backup é a garantia.')}
     </span>
   )
 }
@@ -84,7 +82,7 @@ export function useEnviarBackup() {
         case 'compartilhado':
           await feito()
           setEstado(null)
-          toast({ titulo: 'Backup enviado', texto: `${fotos} foto(s) no arquivo · guarde a mensagem ou o arquivo onde você mandou` })
+          toast({ titulo: t('Backup enviado'), texto: t('{n} foto(s) no arquivo · guarde a mensagem ou o arquivo onde você mandou', { n: fotos }) })
           return
         case 'baixado':
           await feito()
@@ -92,7 +90,7 @@ export function useEnviarBackup() {
           return
         case 'cancelado':
           setEstado(null)
-          toast({ tipo: 'info', titulo: 'Envio cancelado', texto: 'Nada mudou. Dá para enviar quando quiser.' })
+          toast({ tipo: 'info', titulo: t('Envio cancelado'), texto: t('Nada mudou. Dá para enviar quando quiser.') })
           return
         case 'precisa-toque':
           setEstado({ tipo: 'pronto', arquivo: r.arquivo })
@@ -113,7 +111,7 @@ export function useEnviarBackup() {
         try {
           arq = await montarBackup(repo, incluirFotos)
         } catch {
-          setEstado({ tipo: 'erro', mensagem: incluirFotos ? 'Não deu para montar o arquivo. Tente sem as fotos (arquivo menor).' : 'Não deu para montar o arquivo. Tente de novo.' })
+          setEstado({ tipo: 'erro', mensagem: incluirFotos ? t('Não deu para montar o arquivo. Tente sem as fotos (arquivo menor).') : t('Não deu para montar o arquivo. Tente de novo.') })
           return
         }
         const blob = new Blob([JSON.stringify(arq)], { type: 'application/json' })
@@ -132,35 +130,35 @@ export function useEnviarBackup() {
   const dialogos: ReactNode = (
     <>
       {estado?.tipo === 'baixado' && (
-        <Dialogo titulo="Backup salvo no aparelho" aoFechar={() => setEstado(null)} icone={<IcoCheck className="text-ok" tam={28} />}>
+        <Dialogo titulo={t('Backup salvo no aparelho')} aoFechar={() => setEstado(null)} icone={<IcoCheck className="text-ok" tam={28} />}>
           <p className="m-0 text-base leading-relaxed text-suave">
-            Este navegador não abre o envio direto, então o arquivo <b className="break-all text-texto">{estado.nome}</b> foi baixado.
+            {t('Este navegador não abre o envio direto, então o arquivo')} <b className="break-all text-texto">{estado.nome}</b> {t('foi baixado.')}
           </p>
           <p className="m-0 text-base leading-relaxed text-suave">
-            Ele fica na pasta <b className="text-texto">Downloads</b> (no iPhone: app Arquivos › Downloads; no Android: app Arquivos ou Downloads; no computador: pasta de downloads do navegador). De lá, dá para mandar para você mesmo por WhatsApp, e-mail ou Drive.
+            {t('Ele fica na pasta')} <b className="text-texto">{t('Downloads')}</b> (no iPhone: app Arquivos › Downloads; no Android: app Arquivos ou Downloads; no computador: pasta de downloads do navegador). De lá, dá para mandar para você mesmo por WhatsApp, e-mail ou Drive.
           </p>
-          <button type="button" className="btn-primario" onClick={() => setEstado(null)}>Entendi</button>
+          <button type="button" className="btn-primario" onClick={() => setEstado(null)}>{t('Entendi')}</button>
         </Dialogo>
       )}
       {estado?.tipo === 'pronto' && (
-        <Dialogo titulo="Arquivo pronto" aoFechar={() => setEstado(null)} icone={<IcoCompartilhar className="text-fraco" tam={28} />}>
-          <p className="m-0 text-base leading-relaxed text-suave">O arquivo demorou um pouco para ficar pronto. Toque em Enviar para escolher para onde mandar.</p>
+        <Dialogo titulo={t('Arquivo pronto')} aoFechar={() => setEstado(null)} icone={<IcoCompartilhar className="text-fraco" tam={28} />}>
+          <p className="m-0 text-base leading-relaxed text-suave">{t('O arquivo demorou um pouco para ficar pronto. Toque em Enviar para escolher para onde mandar.')}</p>
           <button
             type="button"
             className="btn-primario"
             onClick={async () => {
               const r = await compartilharArquivo(navigator as NavegadorShare, estado.arquivo)
-              await tratar(r.tipo === 'precisa-toque' ? { tipo: 'erro', mensagem: 'O navegador não liberou o envio.', arquivo: estado.arquivo } : r, 0)
+              await tratar(r.tipo === 'precisa-toque' ? { tipo: 'erro', mensagem: t('O navegador não liberou o envio.'), arquivo: estado.arquivo } : r, 0)
             }}
           >
-            <IcoCompartilhar tam={20} /> Enviar
+            <IcoCompartilhar tam={20} /> {t('Enviar')}
           </button>
-          <button type="button" className="btn-texto" onClick={() => setEstado(null)}>Cancelar</button>
+          <button type="button" className="btn-texto" onClick={() => setEstado(null)}>{t('Cancelar')}</button>
         </Dialogo>
       )}
       {estado?.tipo === 'erro' && (
-        <Dialogo titulo="Não deu para enviar" aoFechar={() => setEstado(null)} icone={<IcoAlerta className="text-aviso" tam={28} />}>
-          <p className="m-0 text-base leading-relaxed text-suave">{estado.mensagem} Nenhum dado seu foi alterado.</p>
+        <Dialogo titulo={t('Não deu para enviar')} aoFechar={() => setEstado(null)} icone={<IcoAlerta className="text-aviso" tam={28} />}>
+          <p className="m-0 text-base leading-relaxed text-suave">{estado.mensagem} {t('Nenhum dado seu foi alterado.')}</p>
           {estado.arquivo && (
             <button
               type="button"
@@ -172,10 +170,10 @@ export function useEnviarBackup() {
                 await tratar({ tipo: 'baixado', nome }, 0)
               }}
             >
-              Baixar o arquivo
+              {t('Baixar o arquivo')}
             </button>
           )}
-          <button type="button" className="btn-texto" onClick={() => setEstado(null)}>Fechar</button>
+          <button type="button" className="btn-texto" onClick={() => setEstado(null)}>{t('Fechar')}</button>
         </Dialogo>
       )}
     </>

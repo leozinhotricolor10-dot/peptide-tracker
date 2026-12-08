@@ -3,9 +3,10 @@
 // registrou; nenhum traz faixa "ideal" nem classificação. Azul do acento = feito/registrado.
 import { useId } from 'react'
 import { fmtNum } from '../dominio/calculos.ts'
-import { dataEixo, difDias } from '../dominio/datas.ts'
+import { dataEixo, difDias, nomeMes } from '../dominio/datas.ts'
 import { pintarVista, type ContagemLocal } from '../dominio/locais.ts'
 import type { Casa, Fase, SecaoEscala, Semana } from '../dominio/relatorio.ts'
+import { t, tSe } from '../i18n.ts'
 
 /** Mini linha de tendência (valores na ordem do tempo). */
 export function Tendencia({ valores }: { valores: number[] }) {
@@ -20,7 +21,6 @@ export function Tendencia({ valores }: { valores: number[] }) {
   )
 }
 
-const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 
 function Quadrado({ x, y, tam, status, rotulo }: { x: number; y: number; tam: number; status: Casa['status']; rotulo?: string }) {
   return (
@@ -50,18 +50,18 @@ export function Casas({ casas, diaria }: { casas: Casa[]; diaria: boolean }) {
   const puladas = casas.filter((c) => c.status === 'pulada').length
   const legenda = (
     <p className="m-0 mt-2 flex flex-wrap gap-x-3 text-sm text-fraco">
-      <span><span className="text-acento">■</span> feita</span>
-      {puladas > 0 && <span><span className="text-borda">□</span> pulada ({puladas})</span>}
-      <span><span className="text-erro">▢</span> não registrada ({perdidas})</span>
+      <span><span className="text-acento">■</span> {t('feita')}</span>
+      {puladas > 0 && <span><span className="text-borda">□</span> {t('pulada')} ({puladas})</span>}
+      <span><span className="text-erro">▢</span> {t('não registrada')} ({perdidas})</span>
     </p>
   )
-  if (!casas.length) return <p className="m-0 text-sm text-fraco">Ainda não havia doses previstas no período.</p>
+  if (!casas.length) return <p className="m-0 text-sm text-fraco">{t('Ainda não havia doses previstas no período.')}</p>
   if (diaria) {
     const T = 16
     const cols = Math.ceil(casas.length / 7)
     return (
       <div>
-        <svg viewBox={`0 0 ${cols * T} ${7 * T}`} width={cols * T} className="block h-auto max-w-full" role="img" aria-label={`${casas.length} doses previstas, ${perdidas} sem registro`}>
+        <svg viewBox={`0 0 ${cols * T} ${7 * T}`} width={cols * T} className="block h-auto max-w-full" role="img" aria-label={t('{n} doses previstas, {p} sem registro', { n: casas.length, p: perdidas })}>
           {casas.map((c, k) => <Quadrado key={k} x={Math.floor(k / 7) * T} y={(k % 7) * T} tam={T} status={c.status} />)}
         </svg>
         {legenda}
@@ -70,7 +70,8 @@ export function Casas({ casas, diaria }: { casas: Casa[]; diaria: boolean }) {
   }
   const meses: { mes: string; casas: Casa[] }[] = []
   for (const c of casas) {
-    const mes = `${MESES[Number(c.dia.slice(5, 7)) - 1]}${c.dia.slice(0, 4) !== casas[0].dia.slice(0, 4) ? ` ${c.dia.slice(0, 4)}` : ''}`
+    const nm = nomeMes(Number(c.dia.slice(5, 7)) - 1)
+    const mes = `${nm[0].toUpperCase()}${nm.slice(1)}${c.dia.slice(0, 4) !== casas[0].dia.slice(0, 4) ? ` ${c.dia.slice(0, 4)}` : ''}`
     if (meses[meses.length - 1]?.mes !== mes) meses.push({ mes, casas: [] })
     meses[meses.length - 1].casas.push(c)
   }
@@ -80,7 +81,7 @@ export function Casas({ casas, diaria }: { casas: Casa[]; diaria: boolean }) {
         {meses.map((m) => (
           <div key={m.mes}>
             <div className="mb-1 text-sm text-fraco">{m.mes}</div>
-            <svg viewBox={`0 0 ${m.casas.length * 34} 30`} width={m.casas.length * 34} height="30" className="block max-w-full" role="img" aria-label={`${m.mes}: ${m.casas.filter((c) => c.status === 'feita').length} de ${m.casas.length} feitas`}>
+            <svg viewBox={`0 0 ${m.casas.length * 34} 30`} width={m.casas.length * 34} height="30" className="block max-w-full" role="img" aria-label={`${m.mes}: ${t('{feitas} de {previstas} feitas', { feitas: m.casas.filter((c) => c.status === 'feita').length, previstas: m.casas.length })}`}>
               {m.casas.map((c, k) => <Quadrado key={k} x={k * 34} y={0} tam={30} status={c.status} rotulo={c.dia.slice(8, 10)} />)}
             </svg>
           </div>
@@ -133,7 +134,7 @@ export function SemanasDose({ semanas, fases, medias }: { semanas: Semana[]; fas
   const xFase0 = (k: number) => { const i = semanas.findIndex((s) => s.fase === k); return i < 0 ? 0 : e + i * passo }
   const xFase1 = (k: number) => { const i = semanas.map((s) => s.fase).lastIndexOf(k); return i < 0 ? 0 : e + (i + 1) * passo }
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Variação do peso por semana, com a dose registrada em cada fase">
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={t('Variação do peso por semana, com a dose registrada em cada fase')}>
       <line x1={e} x2={W} y1={zero} y2={zero} className="stroke-borda" />
       <text x={e - 6} y={zero + 4} textAnchor="end" fontSize="12" className="fill-fraco">0 kg</text>
       <FaixaDose fases={fases} x0={xFase0} x1={xFase1} y={4} alto={base} />
@@ -166,7 +167,7 @@ export function EscalasDose({ escalas, fases, inicio, ate, cor }: { escalas: Sec
   const y = (v: number) => base - (v / 10) * (base - topo - 6)
   const fimFase = (k: number) => (fases[k + 1] ? x(fases[k + 1].de) : W - d)
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Notas das escalas ao longo do tempo, com a dose registrada em cada fase">
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={t('Notas das escalas ao longo do tempo, com a dose registrada em cada fase')}>
       {[0, 5, 10].map((v) => (
         <g key={v}>
           <line x1={e} x2={W - d} y1={y(v)} y2={y(v)} className="stroke-linha" />
@@ -199,16 +200,16 @@ export function MapaLocais({ locais }: { locais: ContagemLocal[] }) {
   )
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-xl bg-fundo p-3">
-      <svg viewBox="0 0 214 216" width="200" className="block h-auto shrink-0" role="img" aria-label="Mapa dos locais de aplicação, de frente e de costas">
+      <svg viewBox="0 0 214 216" width="200" className="block h-auto shrink-0" role="img" aria-label={t('Mapa dos locais de aplicação, de frente e de costas')}>
         {vista('frente', 2)}
         {vista('costas', 112)}
-        <text x="52" y="214" textAnchor="middle" fontSize="10" className="fill-fraco">Frente</text>
-        <text x="162" y="214" textAnchor="middle" fontSize="10" className="fill-fraco">Costas</text>
+        <text x="52" y="214" textAnchor="middle" fontSize="10" className="fill-fraco">{t('Frente')}</text>
+        <text x="162" y="214" textAnchor="middle" fontSize="10" className="fill-fraco">{t('Costas')}</text>
       </svg>
       <div className="flex min-w-[180px] flex-1 flex-col gap-1.5 text-sm">
         {locais.map((l) => (
           <div key={l.local} className="grid grid-cols-[104px_1fr_24px] items-center gap-2">
-            <span className="break-words">{l.local}</span>
+            <span className="break-words">{tSe(l.local)}</span>
             <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="block h-2 w-full" aria-hidden="true">
               <rect width="100" height="8" rx="4" className="fill-sup2" />
               <rect width={(l.n / max) * 100} height="8" rx="4" className="fill-acento" />
@@ -217,14 +218,14 @@ export function MapaLocais({ locais }: { locais: ContagemLocal[] }) {
           </div>
         ))}
         <span className="mt-1 flex items-center gap-1.5 text-fraco">
-          menos
+          {t('menos')}
           <svg viewBox="0 0 80 8" width="80" height="8" aria-hidden="true" className="text-acento">
             <defs><linearGradient id={gradiente}><stop offset="0" stopColor="currentColor" stopOpacity="0.2" /><stop offset="1" stopColor="currentColor" /></linearGradient></defs>
             <rect width="80" height="8" rx="4" fill={`url(#${gradiente})`} />
           </svg>
-          mais
+          {t('mais')}
         </span>
-        <span className="text-fraco">esq./dir. = lado da pessoa</span>
+        <span className="text-fraco">{t('esq./dir. = lado da pessoa')}</span>
       </div>
     </div>
   )

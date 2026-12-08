@@ -16,19 +16,20 @@ import { useToast } from '../ui/toast.tsx'
 import { BotaoAcao } from '../ui/acao.tsx'
 import { mensagemDeErro } from '../dados/repo.ts'
 import { comprimirImagem } from '../sistema/imagem.ts'
+import { t } from '../i18n.ts'
 
 type Campo = 'peso' | 'cintura' | 'quadril' | 'braco' | 'coxa'
 const CAMPOS: { c: Campo; t: string; u: string }[] = [
-  { c: 'peso', t: 'Peso', u: 'kg' },
-  { c: 'cintura', t: 'Cintura', u: 'cm' },
-  { c: 'quadril', t: 'Quadril', u: 'cm' },
-  { c: 'braco', t: 'Braço', u: 'cm' },
-  { c: 'coxa', t: 'Coxa', u: 'cm' },
+  { c: 'peso', get t() { return t('Peso') }, u: 'kg' },
+  { c: 'cintura', get t() { return t('Cintura') }, u: 'cm' },
+  { c: 'quadril', get t() { return t('Quadril') }, u: 'cm' },
+  { c: 'braco', get t() { return t('Braço') }, u: 'cm' },
+  { c: 'coxa', get t() { return t('Coxa') }, u: 'cm' },
 ]
 const ANGULOS: { v: Angulo; t: string }[] = [
-  { v: 'frente', t: 'Frente' },
-  { v: 'lado', t: 'Lado' },
-  { v: 'costas', t: 'Costas' },
+  { v: 'frente', get t() { return t('Frente') } },
+  { v: 'lado', get t() { return t('Lado') } },
+  { v: 'costas', get t() { return t('Costas') } },
 ]
 
 function valorDe(m: Medicao, c: Campo): number | undefined {
@@ -56,7 +57,7 @@ function fmtVar(v: number | null, u: string): string {
 }
 
 function marcos(base: Base) {
-  return base.protocolos.map((p) => ({ dia: p.inicio, rotulo: `Início ${nomeProtocolo(p, base.itens, base.subs)}` }))
+  return base.protocolos.map((p) => ({ dia: p.inicio, rotulo: t('Início {nome}', { nome: nomeProtocolo(p, base.itens, base.subs) }) }))
 }
 
 /** Meta de peso: a pessoa define o valor (o app não sugere). Mostra quanto falta e uma barra desde o primeiro peso. */
@@ -77,11 +78,11 @@ function MetaPeso({ serie }: { serie: { valor: number }[] }) {
       return setErro(mensagemDeErro(e))
     }
     setAberto(false)
-    toast({ titulo: v === undefined ? 'Meta removida' : 'Meta salva', texto: v === undefined ? undefined : `${fmtNum(v, 1)} kg` })
+    toast({ titulo: v === undefined ? t('Meta removida') : t('Meta salva'), texto: v === undefined ? undefined : `${fmtNum(v, 1)} kg` })
   }
   const salvar = () => {
     const v = lerNumero(txt)
-    if (v === null || v < 20 || v > 400) return setErro(erroNumero(txt, 'Informe a meta em kg, entre 20 e 400. Ex.: 86'))
+    if (v === null || v < 20 || v > 400) return setErro(erroNumero(txt, t('Informe a meta em kg, entre 20 e 400. Ex.: 86')))
     gravar(v)
   }
   return (
@@ -89,25 +90,25 @@ function MetaPeso({ serie }: { serie: { valor: number }[] }) {
       {meta.valor ? (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium text-suave">Meta {fmtNum(meta.valor, 1)} kg{pr ? ` · faltam ${fmtNum(pr.faltam, 1)} kg` : ''}</span>
-            <button type="button" className="btn-texto text-sm" onClick={abrir}>Mudar meta</button>
+            <span className="text-sm font-medium text-suave">{t('Meta')} {fmtNum(meta.valor, 1)} kg{pr ? ` · ${t('faltam {n} kg', { n: fmtNum(pr.faltam, 1) })}` : ''}</span>
+            <button type="button" className="btn-texto text-sm" onClick={abrir}>{t('Mudar meta')}</button>
           </div>
           {pr && (
-            <div role="progressbar" aria-label="Caminho até a meta" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pr.fracao * 100)} className="h-1.5 overflow-hidden rounded-full bg-sup2">
+            <div role="progressbar" aria-label={t('Caminho até a meta')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pr.fracao * 100)} className="h-1.5 overflow-hidden rounded-full bg-sup2">
               <div className="h-full rounded-full bg-ok" style={{ width: `${pr.fracao * 100}%` }} />
             </div>
           )}
         </div>
       ) : (
-        <button type="button" className="btn-texto self-start text-sm" onClick={abrir}>Definir meta de peso</button>
+        <button type="button" className="btn-texto self-start text-sm" onClick={abrir}>{t('Definir meta de peso')}</button>
       )}
       {aberto && (
-        <Dialogo titulo="Meta de peso" aoFechar={() => setAberto(false)}>
-          <p className="m-0 text-sm text-suave">Você escolhe o valor. O app não sugere meta.</p>
-          <label className="rotulo">Meta (kg)<input className="campo" inputMode="decimal" autoFocus placeholder="Ex.: 86" value={txt} onChange={(e) => { setTxt(e.target.value); setErro('') }} /></label>
+        <Dialogo titulo={t('Meta de peso')} aoFechar={() => setAberto(false)}>
+          <p className="m-0 text-sm text-suave">{t('Você escolhe o valor. O app não sugere meta.')}</p>
+          <label className="rotulo">{t('Meta (kg)')}<input className="campo" inputMode="decimal" autoFocus placeholder={t('Ex.: 86')} value={txt} onChange={(e) => { setTxt(e.target.value); setErro('') }} /></label>
           {erro && <p role="alert" className="m-0 text-sm font-medium text-erro">{erro}</p>}
-          <button type="button" className="btn-primario" onClick={salvar}>Salvar meta</button>
-          {meta.valor !== undefined && <button type="button" className="btn-texto" onClick={() => gravar(undefined)}>Tirar a meta</button>}
+          <button type="button" className="btn-primario" onClick={salvar}>{t('Salvar meta')}</button>
+          {meta.valor !== undefined && <button type="button" className="btn-texto" onClick={() => gravar(undefined)}>{t('Tirar a meta')}</button>}
         </Dialogo>
       )}
     </>
@@ -121,18 +122,18 @@ export function Peso() {
   const [periodo, setPeriodo] = useState<7 | 30 | 90>(30)
   const cab = (
     <div className="flex items-center justify-between">
-      <h1 className="text-titulo leading-tight font-semibold">Peso e medidas</h1>
-      <Link to="/peso/medicao/nova" aria-label="Adicionar registro" className="icone-btn bg-acento text-sobre-acento"><IcoMais /></Link>
+      <h1 className="text-titulo leading-tight font-semibold">{t('Peso e medidas')}</h1>
+      <Link to="/peso/medicao/nova" aria-label={t('Adicionar registro')} className="icone-btn bg-acento text-sobre-acento"><IcoMais /></Link>
     </div>
   )
   if (!base || !fotos) return <Tela>{cab}<Carregando /></Tela>
   if (!base.medicoes.length && !fotos.length) {
     return (
       <Tela>
-        <h1 className="text-titulo font-semibold">Peso e medidas</h1>
-        <Vazio icone={<IcoPeso tam={28} />} titulo="Comece pelo peso de hoje" texto="Só o peso já basta. Medidas e fotos são opcionais e dá para incluir quando quiser.">
-          <Link to="/peso/medicao/nova" className="btn-primario">Registrar peso</Link>
-          <Link to="/peso/fotos" className="btn-texto">Fotos de progresso</Link>
+        <h1 className="text-titulo font-semibold">{t('Peso e medidas')}</h1>
+        <Vazio icone={<IcoPeso tam={28} />} titulo={t('Comece pelo peso de hoje')} texto={t('Só o peso já basta. Medidas e fotos são opcionais e dá para incluir quando quiser.')}>
+          <Link to="/peso/medicao/nova" className="btn-primario">{t('Registrar peso')}</Link>
+          <Link to="/peso/fotos" className="btn-texto">{t('Fotos de progresso')}</Link>
         </Vazio>
       </Tela>
     )
@@ -147,37 +148,37 @@ export function Peso() {
       <div className="card flex flex-col gap-3 p-4">
         <Link to="/peso/medida/peso" className="flex items-end justify-between">
           <span className="flex flex-col gap-0.5">
-            <span className="text-xs font-medium text-fraco">Peso atual</span>
+            <span className="text-xs font-medium text-fraco">{t('Peso atual')}</span>
             <span className="text-figura leading-none font-semibold">{atual ? <><NumeroAnimado valor={atual.valor} formatar={(v) => fmtNum(v, 1)} /> <span className="text-lg text-fraco">kg</span></> : '—'}</span>
           </span>
-          {variacao(sPeso) !== null && <span className="rounded-md bg-sup2 px-2 py-1 text-sm font-medium text-suave">{fmtVar(variacao(sPeso), 'kg')} em 30 dias</span>}
+          {variacao(sPeso) !== null && <span className="rounded-md bg-sup2 px-2 py-1 text-sm font-medium text-suave">{fmtVar(variacao(sPeso), 'kg')} {t('em 30 dias')}</span>}
         </Link>
-        <Grafico pontos={noPeriodo} marcos={marcos(base)} meta={noPeriodo.length ? meta.valor : undefined} unidade="kg" descricao={`Peso nos últimos ${periodo} dias`} />
+        <Grafico pontos={noPeriodo} marcos={marcos(base)} meta={noPeriodo.length ? meta.valor : undefined} unidade="kg" descricao={t('Peso nos últimos {n} dias', { n: periodo })} />
         <MetaPeso serie={sPeso} />
-        <div role="tablist" aria-label="Período" className="grid grid-cols-3 gap-1 rounded-xl bg-fundo p-1">
+        <div role="tablist" aria-label={t('Período')} className="grid grid-cols-3 gap-1 rounded-xl bg-fundo p-1">
           {([7, 30, 90] as const).map((p) => (
-            <button key={p} type="button" role="tab" aria-selected={periodo === p} onClick={() => setPeriodo(p)} className={`h-11 rounded-lg text-sm font-medium ${periodo === p ? 'bg-selecionado text-acento' : 'text-fraco'}`}>{p} dias</button>
+            <button key={p} type="button" role="tab" aria-selected={periodo === p} onClick={() => setPeriodo(p)} className={`h-11 rounded-lg text-sm font-medium ${periodo === p ? 'bg-selecionado text-acento' : 'text-fraco'}`}>{t('{n} dias', { n: p })}</button>
           ))}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        {CAMPOS.slice(1).map(({ c, t, u }) => {
+        {CAMPOS.slice(1).map(({ c, t: nome, u }) => {
           const s = serie(base.medicoes, c)
           const v = s[s.length - 1]
           return (
             <Link key={c} to={`/peso/medida/${c}`} className="card flex min-h-[84px] flex-col gap-1 p-4">
-              <span className="text-sm font-medium text-fraco">{t}</span>
+              <span className="text-sm font-medium text-fraco">{nome}</span>
               <span className="text-xl font-semibold">{v ? `${fmtNum(v.valor, 1)} ${u}` : '—'}</span>
-              <span className="text-mini font-medium text-suave">{v ? fmtVar(variacao(s), u) || 'Só 1 registro' : 'Sem registro'}</span>
+              <span className="text-mini font-medium text-suave">{v ? fmtVar(variacao(s), u) || t('Só 1 registro') : t('Sem registro')}</span>
             </Link>
           )
         })}
       </div>
       <Link to="/peso/fotos" className="card flex min-h-[60px] items-center justify-between px-4">
-        <span className="flex items-center gap-3 text-base font-medium"><IcoImagem className="text-fraco" /> Fotos de progresso</span>
+        <span className="flex items-center gap-3 text-base font-medium"><IcoImagem className="text-fraco" /> {t('Fotos de progresso')}</span>
         <span className="flex items-center gap-1 text-sm text-fraco">{fotos.length} <IcoSeta tam={20} /></span>
       </Link>
-      {fotos.length >= 2 && <Link to="/peso/fotos/comparar" className="link">Comparar duas datas</Link>}
+      {fotos.length >= 2 && <Link to="/peso/fotos/comparar" className="link">{t('Comparar duas datas')}</Link>}
     </Tela>
   )
 }
@@ -204,7 +205,7 @@ export function NovaMedicao() {
       setPronto(true)
     }
   }, [existente, pronto])
-  if (base && id && !existente) return <NaoAchou titulo="Medição não encontrada" para="/peso" rotulo="Ir para Peso" />
+  if (base && id && !existente) return <NaoAchou titulo={t('Medição não encontrada')} para="/peso" rotulo={t('Ir para Peso')} />
   if (!base || !pronto) return <Tela><Carregando /></Tela>
 
   const num = (c: Campo) => (vals[c].trim() ? lerNumero(vals[c]) : undefined)
@@ -213,14 +214,14 @@ export function NovaMedicao() {
     for (const { c } of CAMPOS) n[c] = num(c)
     if (Object.values(n).some((v) => v === null || (typeof v === 'number' && v <= 0))) {
       const ambiguo = CAMPOS.find(({ c }) => numeroAmbiguo(vals[c]))
-      return setErro(ambiguo ? erroNumero(vals[ambiguo.c], '') : 'Confira os números: só valem números maiores que zero.')
+      return setErro(ambiguo ? erroNumero(vals[ambiguo.c], '') : t('Confira os números: só valem números maiores que zero.'))
     }
-    if (n.peso === undefined && !CAMPOS.slice(1).some(({ c }) => n[c] !== undefined)) return setErro('Informe pelo menos o peso ou uma medida.')
-    if (!data) return setErro('Informe a data.')
-    if (data > hojeStr()) return setErro('A data não pode ser no futuro.')
+    if (n.peso === undefined && !CAMPOS.slice(1).some(({ c }) => n[c] !== undefined)) return setErro(t('Informe pelo menos o peso ou uma medida.'))
+    if (!data) return setErro(t('Informe a data.'))
+    if (data > hojeStr()) return setErro(t('A data não pode ser no futuro.'))
     const anterior = serie(base.medicoes.filter((m) => m.id !== id), 'peso').filter((p) => p.dia <= data).pop()
     if (!forcar && n.peso && anterior && Math.abs(n.peso - anterior.valor) / anterior.valor > 0.1) {
-      return setConfirmar(`O peso informado (${fmtNum(n.peso, 1)} kg) é bem diferente do último (${fmtNum(anterior.valor, 1)} kg em ${dataBr(anterior.dia)}). Está certo?`)
+      return setConfirmar(t('O peso informado ({novo} kg) é bem diferente do último ({antes} kg em {data}). Está certo?', { novo: fmtNum(n.peso, 1), antes: fmtNum(anterior.valor, 1), data: dataBr(anterior.dia) }))
     }
     if (salvando.current) return
     salvando.current = true
@@ -236,48 +237,48 @@ export function NovaMedicao() {
       salvando.current = false
       return setErro(mensagemDeErro(e))
     }
-    toast({ titulo: existente ? 'Medição atualizada' : 'Medição salva', texto: dataBr(data) })
+    toast({ titulo: existente ? t('Medição atualizada') : t('Medição salva'), texto: dataBr(data) })
     voltarOu('/peso')
   }
 
   return (
     <Tela className="min-h-dvh">
-      <Cabecalho titulo={existente ? 'Editar medição' : 'Nova medição'} fechar={() => voltarOu('/peso')} />
+      <Cabecalho titulo={existente ? t('Editar medição') : t('Nova medição')} fechar={() => voltarOu('/peso')} />
       <div className="grid grid-cols-2 gap-3">
-        <label className="rotulo">Data<input type="date" className="campo px-2" value={data} max={hojeStr()} onChange={(e) => setData(e.target.value)} /></label>
-        <label className="rotulo">Peso (kg)<input className="campo" inputMode="decimal" autoFocus={!existente} placeholder="Ex.: 84,2" value={vals.peso} onChange={(e) => { setVals({ ...vals, peso: e.target.value }); setErro('') }} /></label>
+        <label className="rotulo">{t('Data')}<input type="date" className="campo px-2" value={data} max={hojeStr()} onChange={(e) => setData(e.target.value)} /></label>
+        <label className="rotulo">{t('Peso (kg)')}<input className="campo" inputMode="decimal" autoFocus={!existente} placeholder={t('Ex.: 84,2')} value={vals.peso} onChange={(e) => { setVals({ ...vals, peso: e.target.value }); setErro('') }} /></label>
       </div>
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 text-sm font-medium text-fraco">Medidas em cm (opcional)</legend>
+        <legend className="mb-2 text-sm font-medium text-fraco">{t('Medidas em cm (opcional)')}</legend>
         <div className="grid grid-cols-2 gap-3">
-          {CAMPOS.slice(1).map(({ c, t }) => (
-            <label key={c} className="rotulo">{t}<input className="campo" inputMode="decimal" value={vals[c]} onChange={(e) => { setVals({ ...vals, [c]: e.target.value }); setErro('') }} /></label>
+          {CAMPOS.slice(1).map(({ c, t: nome }) => (
+            <label key={c} className="rotulo">{nome}<input className="campo" inputMode="decimal" value={vals[c]} onChange={(e) => { setVals({ ...vals, [c]: e.target.value }); setErro('') }} /></label>
           ))}
         </div>
       </fieldset>
-      <label className="rotulo">Nota (opcional)<textarea rows={2} className="campo h-auto py-3 font-medium" value={nota} onChange={(e) => setNota(e.target.value)} /></label>
+      <label className="rotulo">{t('Nota (opcional)')}<textarea rows={2} className="campo h-auto py-3 font-medium" value={nota} onChange={(e) => setNota(e.target.value)} /></label>
       {erro && <p role="alert" className="m-0 text-sm font-medium text-erro">{erro}</p>}
       <div className="mt-auto flex flex-col gap-2">
-        <button type="button" className="btn-primario" onClick={() => salvar()}>Salvar medição</button>
+        <button type="button" className="btn-primario" onClick={() => salvar()}>{t('Salvar medição')}</button>
         {existente && (
           <BotaoAcao
             className="btn-texto text-erro"
-            ocupadoTexto="Apagando…"
+            ocupadoTexto={t('Apagando…')}
             acao={async () => {
               const m = await repo.apagarMedicao(existente.id)
-              toast({ tipo: 'info', titulo: 'Medição apagada', desfazer: m ? () => repo.restaurarMedicao(m) : undefined })
+              toast({ tipo: 'info', titulo: t('Medição apagada'), desfazer: m ? () => repo.restaurarMedicao(m) : undefined })
               voltarOu('/peso')
             }}
           >
-            Apagar medição
+            {t('Apagar medição')}
           </BotaoAcao>
         )}
       </div>
       {confirmar && (
-        <Dialogo titulo="Confira o valor" aoFechar={() => setConfirmar(null)}>
+        <Dialogo titulo={t('Confira o valor')} aoFechar={() => setConfirmar(null)}>
           <p className="m-0 text-sm text-suave">{confirmar}</p>
-          <button type="button" className="btn-primario" onClick={() => { setConfirmar(null); void salvar(true) }}>Sim, salvar</button>
-          <button type="button" className="btn-texto" onClick={() => setConfirmar(null)}>Corrigir</button>
+          <button type="button" className="btn-primario" onClick={() => { setConfirmar(null); void salvar(true) }}>{t('Sim, salvar')}</button>
+          <button type="button" className="btn-texto" onClick={() => setConfirmar(null)}>{t('Corrigir')}</button>
         </Dialogo>
       )}
     </Tela>
@@ -289,7 +290,7 @@ export function DetalheMedida() {
   const base = useBase()
   const info = CAMPOS.find((x) => x.c === campo)
   if (!base) return <Tela><Carregando /></Tela>
-  if (!info) return <NaoAchou titulo="Medida não encontrada" texto="Este endereço não existe no app." para="/peso" rotulo="Ir para Peso" />
+  if (!info) return <NaoAchou titulo={t('Medida não encontrada')} texto={t('Este endereço não existe no app.')} para="/peso" rotulo={t('Ir para Peso')} />
   const s = serie(base.medicoes, info.c)
   const v = variacao(s)
   const atual = s[s.length - 1]
@@ -298,14 +299,14 @@ export function DetalheMedida() {
       <Cabecalho titulo={info.t} voltar />
       <div className="flex items-baseline gap-3">
         <span className="text-figura font-semibold">{atual ? <><NumeroAnimado valor={atual.valor} formatar={(v) => fmtNum(v, 1)} /> {info.u}</> : '—'}</span>
-        {v !== null && <span className="text-sm font-medium text-suave">{fmtVar(v, info.u)} em 30 dias</span>}
+        {v !== null && <span className="text-sm font-medium text-suave">{fmtVar(v, info.u)} {t('em 30 dias')}</span>}
       </div>
       <div className="card p-3">
-        <Grafico pontos={s} marcos={marcos(base)} unidade={info.u} descricao={`${info.t} ao longo do tempo`} />
+        <Grafico pontos={s} marcos={marcos(base)} unidade={info.u} descricao={t('{nome} ao longo do tempo', { nome: info.t })} />
       </div>
-      {s.length === 1 && <Nota>Só 1 registro até agora. Com mais medições, a linha aparece.</Nota>}
-      <p className="m-0 text-sm leading-relaxed text-fraco">A linha tracejada marca quando um protocolo começou. O app não afirma que uma coisa causou a outra.</p>
-      {s.length === 0 && <Vazio titulo="Sem registros" texto={`Ainda não há ${info.t.toLowerCase()} registrado.`}><Link className="btn-primario" to="/peso/medicao/nova">Registrar</Link></Vazio>}
+      {s.length === 1 && <Nota>{t('Só 1 registro até agora. Com mais medições, a linha aparece.')}</Nota>}
+      <p className="m-0 text-sm leading-relaxed text-fraco">{t('A linha tracejada marca quando um protocolo começou. O app não afirma que uma coisa causou a outra.')}</p>
+      {s.length === 0 && <Vazio titulo={t('Sem registros')} texto={t('Ainda não há {nome} registrado.', { nome: info.t.toLowerCase() })}><Link className="btn-primario" to="/peso/medicao/nova">{t('Registrar')}</Link></Vazio>}
       <div className="card flex flex-col">
         {[...s].reverse().map((p) => (
           <Link key={p.id} to={`/peso/medicao/${p.id}`} className="flex min-h-[52px] items-center justify-between border-t border-sup2 px-4 first:border-t-0">
@@ -328,7 +329,7 @@ function Miniatura({ foto, aoAbrir }: { foto: Foto; aoAbrir: () => void }) {
   const url = useUrlObjeto(foto.blob)
   const rot = ANGULOS.find((a) => a.v === foto.angulo)?.t
   return (
-    <button type="button" onClick={aoAbrir} aria-label={`Foto ${rot}, ${dataMedia(foto.data)}`} className="relative aspect-[3/4] overflow-hidden rounded-xl border border-linha bg-sup2">
+    <button type="button" onClick={aoAbrir} aria-label={t('Foto {angulo}, {data}', { angulo: rot ?? '', data: dataMedia(foto.data) })} className="relative aspect-[3/4] overflow-hidden rounded-xl border border-linha bg-sup2">
       {url && <img src={url} alt="" className="h-full w-full object-cover" />}
       <span className="absolute inset-x-0 bottom-0 bg-veu/80 py-1 text-center text-mini font-medium text-sobre-acento">{rot}</span>
     </button>
@@ -340,19 +341,19 @@ function VerFoto({ foto, aoFechar }: { foto: Foto; aoFechar: () => void }) {
   const toast = useToast()
   return (
     <Dialogo titulo={`${ANGULOS.find((a) => a.v === foto.angulo)?.t} · ${dataBr(foto.data)}`} aoFechar={aoFechar}>
-      {url && <img src={url} alt={`Foto de ${dataBr(foto.data)}`} className="max-h-[55dvh] w-full rounded-xl object-contain" />}
+      {url && <img src={url} alt={t('Foto de {data}', { data: dataBr(foto.data) })} className="max-h-[55dvh] w-full rounded-xl object-contain" />}
       <BotaoAcao
         className="btn-neutro text-erro"
-        ocupadoTexto="Apagando…"
+        ocupadoTexto={t('Apagando…')}
         acao={async () => {
           await repo.apagarFoto(foto.id)
           aoFechar()
-          toast({ tipo: 'info', titulo: 'Foto apagada', desfazer: () => repo.adicionarFoto({ data: foto.data, angulo: foto.angulo, blob: foto.blob, tipo: foto.tipo }).then(() => undefined) })
+          toast({ tipo: 'info', titulo: t('Foto apagada'), desfazer: () => repo.adicionarFoto({ data: foto.data, angulo: foto.angulo, blob: foto.blob, tipo: foto.tipo }).then(() => undefined) })
         }}
       >
-        <IcoLixo tam={20} /> Apagar foto
+        <IcoLixo tam={20} /> {t('Apagar foto')}
       </BotaoAcao>
-      <button type="button" className="btn-texto" onClick={aoFechar}>Fechar</button>
+      <button type="button" className="btn-texto" onClick={aoFechar}>{t('Fechar')}</button>
     </Dialogo>
   )
 }
@@ -367,12 +368,12 @@ export function Fotos() {
   for (const f of [...lista].sort((a, b) => b.data.localeCompare(a.data))) grupos.set(f.data, [...(grupos.get(f.data) ?? []), f])
   return (
     <Tela>
-      <Cabecalho titulo="Fotos de progresso" voltar direita={<Link to="/peso/fotos/nova" aria-label="Adicionar foto" className="icone-btn bg-acento text-sobre-acento"><IcoMais /></Link>} />
-      <Nota>Ficam só neste aparelho. O backup inclui as fotos.</Nota>
-      <Chips rotulo="Ângulo" opcoes={[{ v: 'todas' as const, t: 'Todas' }, ...ANGULOS]} valor={filtro} aoMudar={setFiltro} />
+      <Cabecalho titulo={t('Fotos de progresso')} voltar direita={<Link to="/peso/fotos/nova" aria-label={t('Adicionar foto')} className="icone-btn bg-acento text-sobre-acento"><IcoMais /></Link>} />
+      <Nota>{t('Ficam só neste aparelho. O backup inclui as fotos.')}</Nota>
+      <Chips rotulo={t('Ângulo')} opcoes={[{ v: 'todas' as const, t: t('Todas') }, ...ANGULOS]} valor={filtro} aoMudar={setFiltro} />
       {fotos.length === 0 && (
-        <Vazio icone={<IcoCamera tam={28} />} titulo="Nenhuma foto ainda" texto="Fotos de frente, lado e costas ajudam a comparar com o tempo. Ficam só aqui.">
-          <Link to="/peso/fotos/nova" className="btn-primario">Adicionar foto</Link>
+        <Vazio icone={<IcoCamera tam={28} />} titulo={t('Nenhuma foto ainda')} texto={t('Fotos de frente, lado e costas ajudam a comparar com o tempo. Ficam só aqui.')}>
+          <Link to="/peso/fotos/nova" className="btn-primario">{t('Adicionar foto')}</Link>
         </Vazio>
       )}
       {[...grupos.entries()].map(([dia, fs]) => (
@@ -383,7 +384,7 @@ export function Fotos() {
           </div>
         </section>
       ))}
-      {fotos.length >= 2 && <Link to="/peso/fotos/comparar" className="btn-secundario">Comparar duas datas</Link>}
+      {fotos.length >= 2 && <Link to="/peso/fotos/comparar" className="btn-secundario">{t('Comparar duas datas')}</Link>}
       {aberta && <VerFoto foto={aberta} aoFechar={() => setAberta(null)} />}
     </Tela>
   )
@@ -414,29 +415,29 @@ export function NovaFoto() {
     } catch {
       return setEstado('erro-salvar')
     }
-    toast({ titulo: 'Foto salva', texto: `${ANGULOS.find((a) => a.v === angulo)?.t} · ${dataBr(data)}` })
+    toast({ titulo: t('Foto salva'), texto: `${ANGULOS.find((a) => a.v === angulo)?.t} · ${dataBr(data)}` })
     voltarOu('/peso/fotos')
   }
   return (
     <Tela className="min-h-dvh">
-      <Cabecalho titulo="Nova foto" fechar={() => voltarOu('/peso/fotos')} />
+      <Cabecalho titulo={t('Nova foto')} fechar={() => voltarOu('/peso/fotos')} />
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 text-sm font-medium text-fraco">Ângulo</legend>
-        <Chips rotulo="Ângulo" opcoes={ANGULOS} valor={angulo} aoMudar={setAngulo} />
+        <legend className="mb-2 text-sm font-medium text-fraco">{t('Ângulo')}</legend>
+        <Chips rotulo={t('Ângulo')} opcoes={ANGULOS} valor={angulo} aoMudar={setAngulo} />
       </fieldset>
-      <label className="rotulo">Data<input type="date" className="campo" value={data} max={hojeStr()} onChange={(e) => setData(e.target.value)} /></label>
-      <Nota>Dica: mesma luz, mesma distância e mesma roupa deixam a comparação mais justa.</Nota>
-      {estado === 'comprimindo' && <p role="status" className="m-0 text-center font-medium text-acento">Reduzindo e guardando a foto…</p>}
-      {estado === 'erro' && <p role="alert" className="m-0 text-sm font-medium text-erro">Não deu para abrir esta imagem. Tente outra foto.</p>}
-      {estado === 'erro-data' && <p role="alert" className="m-0 text-sm font-medium text-erro">Escolha uma data até hoje.</p>}
-      {estado === 'erro-salvar' && <p role="alert" className="m-0 text-sm font-medium text-erro">Não deu para guardar a foto. Pode faltar espaço no aparelho.</p>}
+      <label className="rotulo">{t('Data')}<input type="date" className="campo" value={data} max={hojeStr()} onChange={(e) => setData(e.target.value)} /></label>
+      <Nota>{t('Dica: mesma luz, mesma distância e mesma roupa deixam a comparação mais justa.')}</Nota>
+      {estado === 'comprimindo' && <p role="status" className="m-0 text-center font-medium text-acento">{t('Reduzindo e guardando a foto…')}</p>}
+      {estado === 'erro' && <p role="alert" className="m-0 text-sm font-medium text-erro">{t('Não deu para abrir esta imagem. Tente outra foto.')}</p>}
+      {estado === 'erro-data' && <p role="alert" className="m-0 text-sm font-medium text-erro">{t('Escolha uma data até hoje.')}</p>}
+      {estado === 'erro-salvar' && <p role="alert" className="m-0 text-sm font-medium text-erro">{t('Não deu para guardar a foto. Pode faltar espaço no aparelho.')}</p>}
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => escolher(e.currentTarget)} />
       <input ref={galeria} type="file" accept="image/*" hidden data-testid="galeria" onChange={(e) => escolher(e.currentTarget)} />
       <div className="mt-auto grid grid-cols-2 gap-3">
-        <button type="button" className="btn-primario" disabled={estado === 'comprimindo'} onClick={() => camera.current?.click()}><IcoCamera tam={20} /> Câmera</button>
-        <button type="button" className="btn-secundario" disabled={estado === 'comprimindo'} onClick={() => galeria.current?.click()}><IcoImagem tam={20} /> Galeria</button>
+        <button type="button" className="btn-primario" disabled={estado === 'comprimindo'} onClick={() => camera.current?.click()}><IcoCamera tam={20} /> {t('Câmera')}</button>
+        <button type="button" className="btn-secundario" disabled={estado === 'comprimindo'} onClick={() => galeria.current?.click()}><IcoImagem tam={20} /> {t('Galeria')}</button>
       </div>
-      <p className="m-0 text-center text-sm text-fraco">A foto é reduzida e guardada só aqui. Não vai para a galeria do celular.</p>
+      <p className="m-0 text-center text-sm text-fraco">{t('A foto é reduzida e guardada só aqui. Não vai para a galeria do celular.')}</p>
     </Tela>
   )
 }
@@ -446,7 +447,7 @@ function ImagemComparar({ foto, peso }: { foto?: Foto; peso?: number }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl border border-linha bg-sup2">
-        {url ? <img src={url} alt={foto ? `Foto de ${dataBr(foto.data)}` : ''} className="h-full w-full object-cover" /> : <span className="px-2 text-center text-mini text-fraco">Sem foto deste ângulo</span>}
+        {url ? <img src={url} alt={foto ? t('Foto de {data}', { data: dataBr(foto.data) }) : ''} className="h-full w-full object-cover" /> : <span className="px-2 text-center text-mini text-fraco">{t('Sem foto deste ângulo')}</span>}
       </div>
       {foto && <span className="text-center text-sm font-medium">{dataBr(foto.data)}{peso !== undefined ? ` · ${fmtNum(peso, 1)} kg` : ''}</span>}
     </div>
@@ -472,10 +473,10 @@ export function CompararFotos() {
   }
   return (
     <Tela>
-      <Cabecalho titulo={`Comparar · ${ANGULOS.find((x) => x.v === angulo)?.t}`} voltar />
-      <Chips rotulo="Ângulo" opcoes={ANGULOS} valor={angulo} aoMudar={setAngulo} />
+      <Cabecalho titulo={`${t('Comparar')} · ${ANGULOS.find((x) => x.v === angulo)?.t}`} voltar />
+      <Chips rotulo={t('Ângulo')} opcoes={ANGULOS} valor={angulo} aoMudar={setAngulo} />
       {datas.length < 2 ? (
-        <Nota tipo="aviso">Falta foto deste ângulo: são precisas fotos em 2 datas diferentes para comparar.</Nota>
+        <Nota tipo="aviso">{t('Falta foto deste ângulo: são precisas fotos em 2 datas diferentes para comparar.')}</Nota>
       ) : null}
       <div className="grid grid-cols-2 gap-3">
         <ImagemComparar foto={doAngulo.find((f) => f.data === da)} peso={da ? pesoEm(da) : undefined} />
@@ -483,8 +484,8 @@ export function CompararFotos() {
       </div>
       {datas.length >= 2 && (
         <div className="grid grid-cols-2 gap-3">
-          <label className="rotulo">Antes<select className="campo text-sm" value={da} onChange={(e) => setA(e.target.value)}>{datas.map((d) => <option key={d} value={d}>{dataBr(d)}</option>)}</select></label>
-          <label className="rotulo">Depois<select className="campo text-sm" value={db} onChange={(e) => setB(e.target.value)}>{datas.map((d) => <option key={d} value={d}>{dataBr(d)}</option>)}</select></label>
+          <label className="rotulo">{t('Antes')}<select className="campo text-sm" value={da} onChange={(e) => setA(e.target.value)}>{datas.map((d) => <option key={d} value={d}>{dataBr(d)}</option>)}</select></label>
+          <label className="rotulo">{t('Depois')}<select className="campo text-sm" value={db} onChange={(e) => setB(e.target.value)}>{datas.map((d) => <option key={d} value={d}>{dataBr(d)}</option>)}</select></label>
         </div>
       )}
     </Tela>

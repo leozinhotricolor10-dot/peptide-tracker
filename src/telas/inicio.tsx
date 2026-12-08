@@ -11,6 +11,7 @@ import { TEXTO_AVISO, pedirPermissao, suporteAviso } from '../sistema/avisos.ts'
 import { useToast } from '../ui/toast.tsx'
 import { temAcesso } from '../plano.ts'
 import { hojeStr } from '../dominio/datas.ts'
+import { t } from '../i18n.ts'
 
 /** Versão dos Termos de uso e da Política de Privacidade. Mudou: todo mundo aceita de novo. */
 export const VERSAO_AVISO = '2'
@@ -47,24 +48,24 @@ export function BoasVindas() {
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sup2 text-fraco">
           <IcoEscudo tam={28} />
         </span>
-        <h1 className="text-2xl leading-tight font-semibold">Seu diário de protocolos</h1>
+        <h1 className="text-2xl leading-tight font-semibold">{t('Seu diário de protocolos')}</h1>
         <p className="m-0 text-lg leading-relaxed text-suave">
-          Registre doses, horários e frascos. Tudo fica só neste aparelho, sem conta e sem login.
+          {t('Registre doses, horários e frascos. Tudo fica só neste aparelho, sem conta e sem login.')}
         </p>
       </div>
       <section aria-labelledby="t-aviso" className="flex flex-col gap-2 text-base leading-relaxed text-suave">
-        <h2 id="t-aviso" className="text-lg font-medium text-texto">Antes de começar</h2>
+        <h2 id="t-aviso" className="text-lg font-medium text-texto">{t('Antes de começar')}</h2>
         <p className="m-0">
-          Este app é <b className="text-texto">só um registro pessoal</b>. Ele não faz diagnóstico, não prescreve e não substitui a orientação de um profissional de saúde.
+          {t('Este app é')} <b className="text-texto">{t('só um registro pessoal')}</b>{t('. Ele não faz diagnóstico, não prescreve e não substitui a orientação de um profissional de saúde.')}
         </p>
-        <p className="m-0">Substâncias, doses e datas são informadas por você. As decisões são suas.</p>
-        <p className="m-0">Nada é enviado para servidor.</p>
+        <p className="m-0">{t('Substâncias, doses e datas são informadas por você. As decisões são suas.')}</p>
+        <p className="m-0">{t('Nada é enviado para servidor.')}</p>
       </section>
       <div className="flex flex-col gap-2">
         {[
-          { v: maior, s: (b: boolean) => setMaior((marcadas.maior = b)), t: 'Tenho 18 anos ou mais' },
-          { v: entendi, s: (b: boolean) => setEntendi((marcadas.entendi = b)), t: 'Entendi que o app é só um registro pessoal' },
-          { v: termos, s: (b: boolean) => setTermos((marcadas.termos = b)), t: 'Li e aceito os Termos de uso e a Política de Privacidade' },
+          { v: maior, s: (b: boolean) => setMaior((marcadas.maior = b)), t: t('Tenho 18 anos ou mais') },
+          { v: entendi, s: (b: boolean) => setEntendi((marcadas.entendi = b)), t: t('Entendi que o app é só um registro pessoal') },
+          { v: termos, s: (b: boolean) => setTermos((marcadas.termos = b)), t: t('Li e aceito os Termos de uso e a Política de Privacidade') },
         ].map((c) => (
           <label key={c.t} className="card flex min-h-14 items-center gap-3 px-4 py-2 text-base font-medium">
             <input type="checkbox" checked={c.v} onChange={(e) => c.s(e.target.checked)} className="h-6 w-6 shrink-0" />
@@ -73,13 +74,13 @@ export function BoasVindas() {
         ))}
       </div>
       <div className="mt-auto flex flex-col gap-2">
-        <button type="button" className="btn-primario" disabled={!pode} onClick={() => void aceitar()}>Começar</button>
-        {!marcou && <span className="text-center text-sm text-fraco">Marque as três opções</span>}
-        <button type="button" className="btn-texto text-sm" disabled={!pode} onClick={() => void aceitar('/restaurar')}>Já uso: restaurar backup</button>
+        <button type="button" className="btn-primario" disabled={!pode} onClick={() => void aceitar()}>{t('Começar')}</button>
+        {!marcou && <span className="text-center text-sm text-fraco">{t('Marque as três opções')}</span>}
+        <button type="button" className="btn-texto text-sm" disabled={!pode} onClick={() => void aceitar('/restaurar')}>{t('Já uso: restaurar backup')}</button>
         <div className="flex flex-wrap justify-center gap-x-5">
-          <Link to="/termos" className="link text-sm">Termos de uso</Link>
-          <Link to="/privacidade" className="link text-sm">Privacidade</Link>
-          <Link to="/saida" replace className="link text-sm text-suave">Não aceito</Link>
+          <Link to="/termos" className="link text-sm">{t('Termos de uso')}</Link>
+          <Link to="/privacidade" className="link text-sm">{t('Privacidade')}</Link>
+          <Link to="/saida" replace className="link text-sm text-suave">{t('Não aceito')}</Link>
         </div>
       </div>
     </Tela>
@@ -95,10 +96,10 @@ export function AvisoAntigo() {
 export function Saida() {
   return (
     <Tela className="min-h-dvh justify-center text-center">
-      <h1 className="text-2xl font-semibold">Tudo bem</h1>
-      <p className="m-0 text-base leading-relaxed text-suave">Sem o aceite, o app não pode ser usado. Nada foi salvo neste aparelho.</p>
-      <p className="m-0 text-sm text-fraco">Você já pode fechar esta janela.</p>
-      <Link to="/boas-vindas" className="btn-texto">Voltar ao início</Link>
+      <h1 className="text-2xl font-semibold">{t('Tudo bem')}</h1>
+      <p className="m-0 text-base leading-relaxed text-suave">{t('Sem o aceite, o app não pode ser usado. Nada foi salvo neste aparelho.')}</p>
+      <p className="m-0 text-sm text-fraco">{t('Você já pode fechar esta janela.')}</p>
+      <Link to="/boas-vindas" className="btn-texto">{t('Voltar ao início')}</Link>
     </Tela>
   )
 }
@@ -115,37 +116,37 @@ export function Instalar() {
 
   return (
     <Tela className="min-h-dvh">
-      <button type="button" onClick={() => voltarOu('/hoje')} aria-label="Voltar" className="icone-btn -ml-2.5"><IcoVoltar /></button>
+      <button type="button" onClick={() => voltarOu('/hoje')} aria-label={t('Voltar')} className="icone-btn -ml-2.5"><IcoVoltar /></button>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl leading-tight font-semibold">Coloque o app na tela inicial</h1>
-        <p className="m-0 text-base leading-relaxed text-suave">Assim ele abre como um app, funciona sem internet e seus dados ficam mais protegidos.</p>
+        <h1 className="text-2xl leading-tight font-semibold">{t('Coloque o app na tela inicial')}</h1>
+        <p className="m-0 text-base leading-relaxed text-suave">{t('Assim ele abre como um app, funciona sem internet e seus dados ficam mais protegidos.')}</p>
       </div>
       {inst.instalado ? (
-        <Nota>O app já está instalado neste aparelho.</Nota>
+        <Nota>{t('O app já está instalado neste aparelho.')}</Nota>
       ) : (
         <>
-          <div role="tablist" aria-label="Sistema" className="grid grid-cols-2 gap-2">
+          <div role="tablist" aria-label={t('Sistema')} className="grid grid-cols-2 gap-2">
             {(['ios', 'android'] as const).map((a) => (
               <button key={a} type="button" role="tab" aria-selected={aba === a} className="chip w-full" aria-pressed={aba === a} onClick={() => setAba(a)}>
-                {a === 'ios' ? 'iPhone' : 'Android e PC'}
+                {a === 'ios' ? 'iPhone' : t('Android e PC')}
               </button>
             ))}
           </div>
           {aba === 'ios' ? (
             <div className="card flex flex-col gap-4 p-4">
-              <p className="m-0 text-sm text-suave">A Apple não permite instalar com um botão. São 3 toques, só desta vez.</p>
+              <p className="m-0 text-sm text-suave">{t('A Apple não permite instalar com um botão. São 3 toques, só desta vez.')}</p>
               <ol className="m-0 flex list-none flex-col gap-3 p-0 text-sm font-medium">
-                <li className="flex gap-3"><b className="text-fraco">1</b><span>No Safari, toque em Compartilhar <IcoCompartilhar tam={20} className="inline align-[-3px]" /> (quadrado com seta)</span></li>
-                <li className="flex gap-3"><b className="text-fraco">2</b><span>Escolha “Adicionar à Tela de Início”</span></li>
-                <li className="flex gap-3"><b className="text-fraco">3</b><span>Abra o app pelo novo ícone</span></li>
+                <li className="flex gap-3"><b className="text-fraco">1</b><span>{t('No Safari, toque em Compartilhar')} <IcoCompartilhar tam={20} className="inline align-[-3px]" /> {t('(quadrado com seta)')}</span></li>
+                <li className="flex gap-3"><b className="text-fraco">2</b><span>{t('Escolha “Adicionar à Tela de Início”')}</span></li>
+                <li className="flex gap-3"><b className="text-fraco">3</b><span>{t('Abra o app pelo novo ícone')}</span></li>
               </ol>
-              <Nota tipo="aviso">No iPhone, os avisos de dose só funcionam com o app instalado, e o Safari pode apagar dados de sites que ficam muito tempo sem uso.</Nota>
+              <Nota tipo="aviso">{t('No iPhone, os avisos de dose só funcionam com o app instalado, e o Safari pode apagar dados de sites que ficam muito tempo sem uso.')}</Nota>
             </div>
           ) : (
             <div className="card flex flex-col gap-3 p-4">
-              <b className="text-base">Um toque e pronto</b>
-              <p className="m-0 text-sm text-suave">Toque em “Instalar aplicativo”. O próprio aparelho pede a confirmação e coloca o ícone na tela inicial.</p>
-              <p className="m-0 text-sm text-fraco">Se o botão não funcionar, abra o menu do navegador (3 pontos) e escolha “Instalar app” ou “Adicionar à tela inicial”.</p>
+              <b className="text-base">{t('Um toque e pronto')}</b>
+              <p className="m-0 text-sm text-suave">{t('Toque em “Instalar aplicativo”. O próprio aparelho pede a confirmação e coloca o ícone na tela inicial.')}</p>
+              <p className="m-0 text-sm text-fraco">{t('Se o botão não funcionar, abra o menu do navegador (3 pontos) e escolha “Instalar app” ou “Adicionar à tela inicial”.')}</p>
             </div>
           )}
         </>
@@ -157,15 +158,15 @@ export function Instalar() {
             className="btn-primario"
             onClick={async () => {
               const r = await inst.instalar()
-              if (r === 'indisponivel') toast({ tipo: 'info', titulo: 'Use o menu do navegador', texto: 'Menu (3 pontos) → Instalar app' })
+              if (r === 'indisponivel') toast({ tipo: 'info', titulo: t('Use o menu do navegador'), texto: t('Menu (3 pontos) → Instalar app') })
               else if (r === 'aceito') seguir()
             }}
           >
-            <IcoCelular tam={20} /> Instalar aplicativo
+            <IcoCelular tam={20} /> {t('Instalar aplicativo')}
           </button>
         )}
-        {(inst.instalado || aba === 'ios') && <button type="button" className="btn-primario" onClick={seguir}>{inst.instalado ? 'Continuar' : 'Já instalei'}</button>}
-        {!inst.instalado && <button type="button" className="btn-texto" onClick={seguir}>Agora não</button>}
+        {(inst.instalado || aba === 'ios') && <button type="button" className="btn-primario" onClick={seguir}>{inst.instalado ? t('Continuar') : t('Já instalei')}</button>}
+        {!inst.instalado && <button type="button" className="btn-texto" onClick={seguir}>{t('Agora não')}</button>}
       </div>
     </Tela>
   )
@@ -175,16 +176,16 @@ export function Instalar() {
 export function PrePermissao({ aoFechar, aoTerminar }: { aoFechar: () => void; aoTerminar: (r: 'ativado' | 'negado' | 'indisponivel') => void }) {
   const [pedindo, setPedindo] = useState(false)
   return (
-    <Dialogo titulo="Avisos na hora da dose" aoFechar={aoFechar}>
+    <Dialogo titulo={t('Avisos na hora da dose')} aoFechar={aoFechar}>
       <div className="flex flex-col gap-2 rounded-xl bg-sup2 p-4">
-        <span className="text-xs font-medium text-fraco">Exemplo do que aparece</span>
-        <span className="flex items-center gap-2 text-base font-medium"><IcoSino tam={20} className="text-fraco" /> {TEXTO_AVISO}</span>
+        <span className="text-xs font-medium text-fraco">{t('Exemplo do que aparece')}</span>
+        <span className="flex items-center gap-2 text-base font-medium"><IcoSino tam={20} className="text-fraco" /> {TEXTO_AVISO()}</span>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm leading-relaxed text-suave">
-        <li>O aviso nunca mostra o nome da substância nem a dose.</li>
-        <li>Sem servidor e sem conta: o próprio aparelho cria o aviso.</li>
-        <li><b className="text-aviso-texto">Limite:</b> o aviso chega com o app aberto ou aberto há pouco. Com o app fechado, use também a agenda do celular.</li>
-        <li>Em seguida o aparelho pergunta se pode mostrar notificações. Toque em Permitir.</li>
+        <li>{t('O aviso nunca mostra o nome da substância nem a dose.')}</li>
+        <li>{t('Sem servidor e sem conta: o próprio aparelho cria o aviso.')}</li>
+        <li><b className="text-aviso-texto">{t('Limite:')}</b> {t('o aviso chega com o app aberto ou aberto há pouco. Com o app fechado, use também a agenda do celular.')}</li>
+        <li>{t('Em seguida o aparelho pergunta se pode mostrar notificações. Toque em Permitir.')}</li>
       </ul>
       <button
         type="button"
@@ -202,9 +203,9 @@ export function PrePermissao({ aoFechar, aoTerminar }: { aoFechar: () => void; a
           } else aoTerminar(r === 'indisponivel' ? 'indisponivel' : 'negado')
         }}
       >
-        Ativar avisos
+        {t('Ativar avisos')}
       </button>
-      <button type="button" className="btn-texto" onClick={aoFechar}>Agora não</button>
+      <button type="button" className="btn-texto" onClick={aoFechar}>{t('Agora não')}</button>
     </Dialogo>
   )
 }
@@ -214,18 +215,18 @@ export function AvisosBloqueados({ aoFechar }: { aoFechar: () => void }) {
   const nav = useNavigate()
   const sup = suporteAviso()
   return (
-    <Dialogo titulo={sup === 'ios-sem-instalar' ? 'No iPhone, instale o app primeiro' : 'Os avisos do aparelho estão desligados'} aoFechar={aoFechar} icone={<IcoAlerta className="text-aviso" tam={28} />}>
+    <Dialogo titulo={sup === 'ios-sem-instalar' ? t('No iPhone, instale o app primeiro') : t('Os avisos do aparelho estão desligados')} aoFechar={aoFechar} icone={<IcoAlerta className="text-aviso" tam={28} />}>
       <p className="m-0 text-base leading-relaxed text-suave">
         {sup === 'ios-sem-instalar'
-          ? 'No iPhone, o Safari só mostra avisos de apps adicionados à Tela de Início.'
+          ? t('No iPhone, o Safari só mostra avisos de apps adicionados à Tela de Início.')
           : sup === 'sem-suporte'
-            ? 'Este navegador não mostra avisos de apps da web.'
-            : 'O app não consegue pedir de novo. Para religar: Ajustes do aparelho → navegador ou app → Notificações.'}{' '}
+            ? t('Este navegador não mostra avisos de apps da web.')
+            : t('O app não consegue pedir de novo. Para religar: Ajustes do aparelho → navegador ou app → Notificações.')}{' '}
         Você ainda pode ser lembrado pela agenda do celular, que funciona sem internet.
       </p>
-      {sup === 'ios-sem-instalar' && <button type="button" className="link" onClick={() => nav('/instalar')}>Ver como instalar</button>}
-      <button type="button" className="btn-primario" onClick={() => nav('/ajustes/agenda')}><IcoCalendario tam={20} /> Usar a agenda do celular</button>
-      <button type="button" className="btn-texto" onClick={aoFechar}>Agora não</button>
+      {sup === 'ios-sem-instalar' && <button type="button" className="link" onClick={() => nav('/instalar')}>{t('Ver como instalar')}</button>}
+      <button type="button" className="btn-primario" onClick={() => nav('/ajustes/agenda')}><IcoCalendario tam={20} /> {t('Usar a agenda do celular')}</button>
+      <button type="button" className="btn-texto" onClick={aoFechar}>{t('Agora não')}</button>
     </Dialogo>
   )
 }
@@ -253,7 +254,7 @@ export function PedidoAvisos() {
       const canais = (await repo.getConfig('canais')) ?? { agenda: false, notificacao: false }
       await repo.setConfig('canais', { ...canais, notificacao: true })
       await responder()
-      toast({ titulo: 'Avisos ativados', texto: 'Neste aparelho' })
+      toast({ titulo: t('Avisos ativados'), texto: t('Neste aparelho') })
       setEtapa(null)
     } else {
       // negado ou indisponível: explica e oferece a agenda do celular (grava "respondido" ao fechar)
@@ -261,19 +262,19 @@ export function PedidoAvisos() {
     }
   }
   return (
-    <Dialogo titulo="Quer ser avisado na hora da dose?" aoFechar={() => { setEtapa(null); void responder() }} icone={<IcoSino tam={28} className="text-fraco" />}>
+    <Dialogo titulo={t('Quer ser avisado na hora da dose?')} aoFechar={() => { setEtapa(null); void responder() }} icone={<IcoSino tam={28} className="text-fraco" />}>
       <div className="flex flex-col gap-2 rounded-xl bg-sup2 p-4">
-        <span className="text-xs font-medium text-fraco">Exemplo do que aparece</span>
-        <span className="text-base font-medium">{TEXTO_AVISO}</span>
+        <span className="text-xs font-medium text-fraco">{t('Exemplo do que aparece')}</span>
+        <span className="text-base font-medium">{TEXTO_AVISO()}</span>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm leading-relaxed text-suave">
-        <li>O aviso nunca mostra o nome da substância nem a dose.</li>
-        <li>Chega com o app aberto ou aberto há pouco. Com o app fechado, quem avisa é a agenda do celular.</li>
-        <li>Em seguida o aparelho pede a permissão.</li>
+        <li>{t('O aviso nunca mostra o nome da substância nem a dose.')}</li>
+        <li>{t('Chega com o app aberto ou aberto há pouco. Com o app fechado, quem avisa é a agenda do celular.')}</li>
+        <li>{t('Em seguida o aparelho pede a permissão.')}</li>
       </ul>
-      <button type="button" className="btn-primario" disabled={pedindo} onClick={() => void sim()}>Sim</button>
-      <button type="button" className="btn-texto" disabled={pedindo} onClick={() => { setEtapa(null); void responder() }}>Agora não</button>
-      <span className="text-center text-sm text-fraco">Dá para mudar depois em Configurações.</span>
+      <button type="button" className="btn-primario" disabled={pedindo} onClick={() => void sim()}>{t('Sim')}</button>
+      <button type="button" className="btn-texto" disabled={pedindo} onClick={() => { setEtapa(null); void responder() }}>{t('Agora não')}</button>
+      <span className="text-center text-sm text-fraco">{t('Dá para mudar depois em Configurações.')}</span>
     </Dialogo>
   )
 }
@@ -291,25 +292,25 @@ export function ConviteInstalar() {
       <span className="flex items-start gap-2">
         <IcoCelular tam={20} className="mt-0.5 shrink-0 text-fraco" />
         <span className="flex flex-col gap-0.5">
-          <b id="t-instalar" className="text-base">Coloque o app na tela inicial</b>
-          <span className="text-sm leading-relaxed text-suave">Abre como um app, funciona sem internet e seus dados ficam mais protegidos.</span>
+          <b id="t-instalar" className="text-base">{t('Coloque o app na tela inicial')}</b>
+          <span className="text-sm leading-relaxed text-suave">{t('Abre como um app, funciona sem internet e seus dados ficam mais protegidos.')}</span>
         </span>
       </span>
       {inst.ios ? (
         <>
           <ol className="m-0 flex list-none flex-col gap-2 p-0 text-sm font-medium">
-            <li className="flex gap-3"><b className="text-fraco">1</b><span>No Safari, toque em Compartilhar <IcoCompartilhar tam={20} className="inline align-[-3px]" /></span></li>
-            <li className="flex gap-3"><b className="text-fraco">2</b><span>Escolha “Adicionar à Tela de Início”</span></li>
-            <li className="flex gap-3"><b className="text-fraco">3</b><span>Abra o app pelo novo ícone</span></li>
+            <li className="flex gap-3"><b className="text-fraco">1</b><span>{t('No Safari, toque em Compartilhar')} <IcoCompartilhar tam={20} className="inline align-[-3px]" /></span></li>
+            <li className="flex gap-3"><b className="text-fraco">2</b><span>{t('Escolha “Adicionar à Tela de Início”')}</span></li>
+            <li className="flex gap-3"><b className="text-fraco">3</b><span>{t('Abra o app pelo novo ícone')}</span></li>
           </ol>
           <div className="flex gap-2">
-            <button type="button" className="btn-texto flex-1" onClick={() => void responder()}>Agora não</button>
-            <button type="button" className="btn-primario h-11 flex-1" onClick={() => void responder()}>Já instalei</button>
+            <button type="button" className="btn-texto flex-1" onClick={() => void responder()}>{t('Agora não')}</button>
+            <button type="button" className="btn-primario h-11 flex-1" onClick={() => void responder()}>{t('Já instalei')}</button>
           </div>
         </>
       ) : (
         <div className="flex gap-2">
-          <button type="button" className="btn-texto flex-1" onClick={() => void responder()}>Agora não</button>
+          <button type="button" className="btn-texto flex-1" onClick={() => void responder()}>{t('Agora não')}</button>
           {inst.podeInstalar ? (
             <button
               type="button"
@@ -319,10 +320,10 @@ export function ConviteInstalar() {
                 if (r === 'aceito') void responder()
               }}
             >
-              Instalar
+              {t('Instalar')}
             </button>
           ) : (
-            <Link to="/instalar" className="btn-primario h-11 flex-1">Ver como</Link>
+            <Link to="/instalar" className="btn-primario h-11 flex-1">{t('Ver como')}</Link>
           )}
         </div>
       )}

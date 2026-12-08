@@ -2,6 +2,7 @@
 // Regra do produto: o app só converte números que a pessoa informou. Não arredonda a conta;
 // a exibição mostra até 4 casas decimais. Em blend não divide a dose por componente.
 import type { Aplicacao, Componente, Frasco, UnidadeDose } from './tipos.ts'
+import { locale, t, tSe } from '../i18n.ts'
 
 /** Seringa de insulina U-100: 100 unidades = 1 mL */
 export const UNIDADES_POR_ML = 100
@@ -142,8 +143,8 @@ export interface ResultadoSeringa {
 function lerCampoPositivo(txt: string): { v: number | null; erro?: string } {
   if (!txt.trim()) return { v: null }
   const n = lerNumero(txt)
-  if (n === null) return { v: null, erro: erroNumero(txt, 'Digite só o número (ex.: 2,5).') }
-  if (!(n > 0)) return { v: null, erro: 'Precisa ser maior que zero.' }
+  if (n === null) return { v: null, erro: erroNumero(txt, t('Digite só o número (ex.: 2,5).')) }
+  if (!(n > 0)) return { v: null, erro: t('Precisa ser maior que zero.') }
   return { v: n }
 }
 
@@ -209,18 +210,19 @@ export function calcularSeringa(e: { mgFrasco: string; diluenteMl: string; dose:
 /** Fração restante abaixo da qual o frasco é mostrado como "acabando". */
 export const LIMITE_ACABANDO = 0.2
 
-// ---------- formatação pt-BR ----------
+// ---------- formatação (no idioma do app: '87,8' em pt, '87.8' em inglês) ----------
 
 export function fmtNum(n: number, maxDec = 4): string {
-  return n.toLocaleString('pt-BR', { maximumFractionDigits: maxDec, useGrouping: true })
+  return n.toLocaleString(locale(), { maximumFractionDigits: maxDec, useGrouping: true })
 }
 
 export function fmtDose(valor: number, unidade: UnidadeDose): string {
-  return `${fmtNum(valor)} ${unidade}`
+  return `${fmtNum(valor)} ${tSe(unidade)}`
 }
 
+/** O custo fica em reais nos dois idiomas (só muda o separador decimal). */
 export function fmtReais(v: number): string {
-  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return v.toLocaleString(locale(), { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 /**
@@ -247,5 +249,5 @@ export function lerNumero(txt: string): number | null {
 
 /** Mensagem de erro para um campo numérico (explica o caso '1.000'). */
 export function erroNumero(txt: string, padrao: string): string {
-  return numeroAmbiguo(txt) ? 'Use vírgula para decimais (ex.: 1,5) e escreva milhares sem ponto (ex.: 1000).' : padrao
+  return numeroAmbiguo(txt) ? t('Use vírgula para decimais (ex.: 1,5) e escreva milhares sem ponto (ex.: 1000).') : padrao
 }

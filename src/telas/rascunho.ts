@@ -5,6 +5,7 @@ import { difDias, hojeStr, somaDias } from '../dominio/datas.ts'
 import { fmtDose, fmtNum, lerNumero } from '../dominio/calculos.ts'
 import { descreverFrequencia } from '../dominio/agenda.ts'
 import { novoId } from '../dados/repo.ts'
+import { t } from '../i18n.ts'
 
 export interface ItemRascunho {
   id: string
@@ -216,20 +217,20 @@ export interface Validacao {
 
 export function validarRascunho(r: Rascunho): Validacao {
   const erros: string[] = []
-  if (!r.inicio) erros.push('Informe quando começa.')
-  if (r.duracaoTipo !== 'sem-fim' && !((lerNumero(r.duracaoValor) ?? 0) >= 1)) erros.push('A duração precisa ser 1 ou mais.')
-  if (r.ciclo && (!((lerNumero(r.diasOn) ?? 0) >= 1) || !((lerNumero(r.diasOff) ?? -1) >= 0))) erros.push('Confira os dias do ciclo.')
+  if (!r.inicio) erros.push(t('Informe quando começa.'))
+  if (r.duracaoTipo !== 'sem-fim' && !((lerNumero(r.duracaoValor) ?? 0) >= 1)) erros.push(t('A duração precisa ser 1 ou mais.'))
+  if (r.ciclo && (!((lerNumero(r.diasOn) ?? 0) >= 1) || !((lerNumero(r.diasOff) ?? -1) >= 0))) erros.push(t('Confira os dias do ciclo.'))
   r.itens.forEach((i, k) => {
-    const p = r.itens.length > 1 ? `Linha ${k + 1}: ` : ''
-    if (!i.substanciaId) erros.push(`${p}escolha a substância.`)
-    if (!((lerNumero(i.doseTxt) ?? 0) > 0) || !i.doseUnidade) erros.push(`${p}informe a dose e a unidade.`)
+    const p = r.itens.length > 1 ? t('Linha {n}: ', { n: k + 1 }) : ''
+    if (!i.substanciaId) erros.push(p + t('escolha a substância.'))
+    if (!((lerNumero(i.doseTxt) ?? 0) > 0) || !i.doseUnidade) erros.push(p + t('informe a dose e a unidade.'))
     const horas = i.horarios.filter(horaValida)
-    if (!horas.length) erros.push(`${p}adicione pelo menos um horário.`)
-    else if (horas.length < i.horarios.length) erros.push(`${p}preencha ou remova o horário vazio.`)
-    if (i.freqTipo === 'semana' && !i.dias.length) erros.push(`${p}escolha os dias da semana.`)
-    if (calculoInvalido(i)) erros.push(`${p}confira os números do frasco na calculadora (mg do frasco e mL de água) ou apague-os.`)
+    if (!horas.length) erros.push(p + t('adicione pelo menos um horário.'))
+    else if (horas.length < i.horarios.length) erros.push(p + t('preencha ou remova o horário vazio.'))
+    if (i.freqTipo === 'semana' && !i.dias.length) erros.push(p + t('escolha os dias da semana.'))
+    if (calculoInvalido(i)) erros.push(p + t('confira os números do frasco na calculadora (mg do frasco e mL de água) ou apague-os.'))
   })
-  if ([...r.nome].length > 40) erros.push('O nome pode ter até 40 caracteres.')
+  if ([...r.nome].length > 40) erros.push(t('O nome pode ter até 40 caracteres.'))
   return { ok: erros.length === 0, erros }
 }
 
@@ -291,11 +292,11 @@ export function temOpcoesAvancadas(r: Rascunho): boolean {
 
 /** Texto do botão de salvar: o resumo do que vai ser salvo ("2 mg, 1x por semana, sex às 08:00"). */
 export function resumoDoSalvar(r: Rascunho): string {
-  if (r.itens.length > 1) return `${r.itens.length} substâncias`
+  if (r.itens.length > 1) return t('{n} substâncias', { n: r.itens.length })
   const i = r.itens[0]
   const v = lerNumero(i.doseTxt)
   const dose = v !== null && v > 0 && i.doseUnidade ? fmtDose(v, i.doseUnidade) : ''
   const f = frequenciaDe(i)
-  const vezes = f.tipo === 'semana' && f.dias.length ? `${f.dias.length * Math.max(1, i.horarios.filter(horaValida).length)}x por semana, ` : ''
+  const vezes = f.tipo === 'semana' && f.dias.length ? t('{n}x por semana, ', { n: f.dias.length * Math.max(1, i.horarios.filter(horaValida).length) }) : ''
   return [dose, `${vezes}${descreverFrequencia(f, i.horarios.filter(horaValida))}`].filter(Boolean).join(', ')
 }

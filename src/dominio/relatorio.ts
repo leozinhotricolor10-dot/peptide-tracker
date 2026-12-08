@@ -12,6 +12,7 @@ import { contarLocais, type ContagemLocal } from './locais.ts'
 import { nomeComMg, nomeProtocolo, nomeSubstancia } from './nomes.ts'
 import type { Aplicacao, EstadoProtocolo, Frasco, ItemProtocolo, Medicao, NotaEscala, Pessoa, Protocolo, Substancia, UnidadeDose } from './tipos.ts'
 import { doseComUnidades, doseDoRegistro, textoDoseUn } from './unidades.ts'
+import { t, tSe } from '../i18n.ts'
 
 /** O que o relatório precisa da base (a `Base` das telas serve). */
 export interface BaseRelatorio {
@@ -286,7 +287,7 @@ export function montarRelatorio(base: BaseRelatorio, protocoloId: string, agora:
     anotacoes: regs
       .filter((a) => a.observacao || (a.status === 'pulada' && a.motivo))
       .sort((a, b) => a.dataHora.localeCompare(b.dataHora))
-      .map((a) => ({ dia: diaDe(new Date(a.dataHora)), texto: [a.status === 'pulada' ? `Pulada${a.motivo ? ` (${a.motivo.toLowerCase()})` : ''}` : '', a.observacao].filter(Boolean).join(': ') })),
+      .map((a) => ({ dia: diaDe(new Date(a.dataHora)), texto: [a.status === 'pulada' ? `${t('Pulada')}${a.motivo ? ` (${tSe(a.motivo).toLowerCase()})` : ''}` : '', a.observacao].filter(Boolean).join(': ') })),
     locais: contarLocais(regs.filter(noPeriodo)),
     peso: acompanharDe(p).peso ? secaoPeso(medicoes, fases, p.inicio, ate, opcoes) : null,
     escalas: secaoEscalas(p, base.notas ?? [], fases, ate),

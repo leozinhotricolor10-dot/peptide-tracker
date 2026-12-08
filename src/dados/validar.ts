@@ -18,6 +18,7 @@ import type {
 } from '../dominio/tipos.ts'
 
 import { atribuirCores, corValida } from '../dominio/cores.ts'
+import { t } from '../i18n.ts'
 
 export class BackupInvalido extends Error {}
 
@@ -31,7 +32,7 @@ export const LIMITES = { registros: 200_000, fotos: 2_000, bytesFoto: 15 * 1024 
 type Obj = Record<string, unknown>
 
 function falha(): never {
-  throw new BackupInvalido('O backup está corrompido ou incompleto.')
+  throw new BackupInvalido(t('O backup está corrompido ou incompleto.'))
 }
 function obj(v: unknown): Obj {
   if (!v || typeof v !== 'object' || Array.isArray(v)) falha()

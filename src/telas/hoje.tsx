@@ -10,7 +10,7 @@ import { impressaoDados, tamanhoEstimado } from '../dados/backup.ts'
 import { adiarLembrete, LIMITE_COMPARTILHAR_BYTES, lembreteBackup, type LembreteBackup } from '../dominio/backup-lembrete.ts'
 import { AvisoRisco, useEnviarBackup } from './backup-envio.tsx'
 import { type Slot, type StatusSlot } from '../dominio/agenda.ts'
-import { dataCurta, dataDiaMes, dataLonga, diaDe, diaRelativo, difDias, horaDe, parseDia, somaDias } from '../dominio/datas.ts'
+import { dataCurta, dataDiaMes, dataLonga, diaCurto, diaDe, diaRelativo, difDias, horaDe, intervaloDias, parseDia, somaDias } from '../dominio/datas.ts'
 import { fmtNum } from '../dominio/calculos.ts'
 import { textoDoItem, textoDoRegistro } from './dose-texto.ts'
 import { nomeProtocolo, nomeSubstancia } from '../dominio/nomes.ts'
@@ -41,6 +41,7 @@ import { useToast } from '../ui/toast.tsx'
 import { CheckAnimado, NumeroAnimado, TudoFeito } from '../ui/celebracao.tsx'
 import { useListaComSaida } from '../ui/base.tsx'
 import { useMudou, useRecente } from '../ui/movimento.ts'
+import { t } from '../i18n.ts'
 
 function useAgora(intervalo = 30000) {
   const [agora, setAgora] = useState(() => new Date())
@@ -56,9 +57,9 @@ function CabecalhoHoje({ hoje }: { hoje: string }) {
     <div className="flex items-end justify-between">
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-medium text-fraco">{dataLonga(hoje)}</span>
-        <h1 className="text-titulo leading-tight font-semibold">Hoje</h1>
+        <h1 className="text-titulo leading-tight font-semibold">{t('Hoje')}</h1>
       </div>
-      <Link to="/ajustes" aria-label="Configurações" className="icone-btn border border-linha bg-sup"><IcoEngrenagem tam={20} /></Link>
+      <Link to="/ajustes" aria-label={t('Configurações')} className="icone-btn border border-linha bg-sup"><IcoEngrenagem tam={20} /></Link>
     </div>
   )
 }
@@ -128,9 +129,9 @@ export function Hoje() {
     return (
       <Tela>
         <CabecalhoHoje hoje={hoje} />
-        <Vazio desenho={<DesenhoBancada />} titulo="Nada para hoje ainda" texto="Cadastre o protocolo que você já segue. As doses do dia aparecem aqui, com um botão para registrar.">
-          <Link to="/novo" className="btn-primario">Criar protocolo</Link>
-          <Link to="/restaurar" className="btn-texto">Tenho um backup</Link>
+        <Vazio desenho={<DesenhoBancada />} titulo={t('Nada para hoje ainda')} texto={t('Cadastre o protocolo que você já segue. As doses do dia aparecem aqui, com um botão para registrar.')}>
+          <Link to="/novo" className="btn-primario">{t('Criar protocolo')}</Link>
+          <Link to="/restaurar" className="btn-texto">{t('Tenho um backup')}</Link>
         </Vazio>
       </Tela>
     )
@@ -168,10 +169,10 @@ export function Hoje() {
 
       {reativar.valor && (
         <div role="status" className="card flex flex-col gap-2 p-4">
-          <span className="flex items-start gap-2 text-sm font-medium"><IcoSino tam={20} className="mt-0.5 shrink-0 text-fraco" /> Seus dados voltaram, mas os avisos ficam ligados a cada aparelho. Ative de novo neste.</span>
+          <span className="flex items-start gap-2 text-sm font-medium"><IcoSino tam={20} className="mt-0.5 shrink-0 text-fraco" /> {t('Seus dados voltaram, mas os avisos ficam ligados a cada aparelho. Ative de novo neste.')}</span>
           <div className="flex gap-2">
-            <button type="button" className="btn-texto flex-1" onClick={() => repo.delConfig('reativarAvisos')}>Agora não</button>
-            <button type="button" className="btn-primario h-11 flex-1" onClick={() => setDialogo('pre')}>Ativar avisos</button>
+            <button type="button" className="btn-texto flex-1" onClick={() => repo.delConfig('reativarAvisos')}>{t('Agora não')}</button>
+            <button type="button" className="btn-primario h-11 flex-1" onClick={() => setDialogo('pre')}>{t('Ativar avisos')}</button>
           </div>
         </div>
       )}
@@ -184,7 +185,7 @@ export function Hoje() {
         </TudoFeito>
       ) : futura ? (
         <div className="card anima-entrada flex flex-col gap-1 p-5">
-          <span className="text-xs font-medium text-fraco">Próxima dose</span>
+          <span className="text-xs font-medium text-fraco">{t('Próxima dose')}</span>
           <span className="text-xl font-semibold">{nomeSubstancia(futura.substanciaId, base.subs)}</span>
           <span className="text-sm text-suave">{diaRelativo(futura.dia, hoje)} às {futura.horario} · {doseTexto(base, futura)}</span>
         </div>
@@ -192,10 +193,10 @@ export function Hoje() {
 
       <section aria-labelledby="t-doses-hoje" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
-          <h2 id="t-doses-hoje" className="text-xl font-semibold">Doses de hoje</h2>
+          <h2 id="t-doses-hoje" className="text-xl font-semibold">{t('Doses de hoje')}</h2>
           {slots.length > 0 && <span className="text-sm font-medium text-fraco"><NumeroAnimado valor={feitas} /> de {slots.length}</span>}
         </div>
-        {slots.length === 0 && <p className="m-0 card p-4 text-sm text-suave">Nenhuma dose prevista para hoje.</p>}
+        {slots.length === 0 && <p className="m-0 card p-4 text-sm text-suave">{t('Nenhuma dose prevista para hoje.')}</p>}
         {slots.map(({ s, st }, k) => {
           const ap = base.aplicacoes.find((a) => a.itemId === s.itemId && a.previsto === s.chave)
           return (
@@ -258,7 +259,7 @@ export function Hoje() {
           aoTerminar={(r) => {
             if (r === 'ativado') {
               setDialogo(null)
-              toast({ titulo: 'Avisos ativados', texto: 'Neste aparelho' })
+              toast({ titulo: t('Avisos ativados'), texto: t('Neste aparelho') })
             } else setDialogo('bloq')
           }}
         />
@@ -278,7 +279,7 @@ function ProximaDose({ trocou, atrasada, horario, nome, dose, prot, registrar }:
       <div className="flex items-center justify-between gap-3">
         <span className={`flex items-center gap-2 text-xs font-medium ${atrasada ? 'text-aviso' : 'text-fraco'}`}>
           {atrasada && <IcoAlerta tam={16} />}
-          {atrasada ? 'Dose atrasada' : 'Próxima dose'}
+          {atrasada ? t('Dose atrasada') : t('Próxima dose')}
         </span>
         <span className="text-figura leading-none font-mono font-medium">{horario}</span>
       </div>
@@ -286,7 +287,7 @@ function ProximaDose({ trocou, atrasada, horario, nome, dose, prot, registrar }:
         <span className="text-2xl leading-tight font-semibold break-words">{nome}</span>
         <span className="text-lg font-medium text-suave">{dose}</span>
       </div>
-      <button type="button" className="btn-primario" onClick={registrar}>Registrar dose</button>
+      <button type="button" className="btn-primario" onClick={registrar}>{t('Registrar dose')}</button>
     </div>
   )
 }
@@ -310,10 +311,10 @@ function LinhaDose({ k, s, st, ap, prot, nome, dose, semFrasco, clicar }: { k: n
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-lg leading-snug font-medium break-words">{nome}</span>
         <span key={st} className={`text-sm font-medium ${mudou ? 'anima-texto' : ''} ${st === 'atrasada' ? 'text-aviso' : st === 'pulada' ? 'text-erro' : st === 'feita' ? 'text-ok' : 'text-fraco'}`}>
-          {st === 'feita' && ap ? `Tomada às ${horaDe(new Date(ap.dataHora))} · ${dose}` : st === 'pulada' ? 'Não feita' : st === 'atrasada' ? `${dose} · atrasada` : `${dose} · pendente`}
+          {st === 'feita' && ap ? `${t('Tomada às {hora}', { hora: horaDe(new Date(ap.dataHora)) })} · ${dose}` : st === 'pulada' ? t('Não feita') : st === 'atrasada' ? `${dose} · ${t('atrasada')}` : `${dose} · ${t('pendente')}`}
         </span>
         {semFrasco && (
-          <span className="mt-0.5 flex items-center gap-1 self-start text-sm font-medium text-aviso-texto"><IcoAlerta tam={16} className="shrink-0 text-aviso" /> Sem frasco no estoque</span>
+          <span className="mt-0.5 flex items-center gap-1 self-start text-sm font-medium text-aviso-texto"><IcoAlerta tam={16} className="shrink-0 text-aviso" /> {t('Sem frasco no estoque')}</span>
         )}
       </span>
       <span className="font-mono text-sm font-medium">{s.horario}</span>
@@ -334,7 +335,7 @@ function LinhaAvulsa({ a, saindo, dose, nome, prot, abrir }: { a: Aplicacao; sai
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-lg leading-snug font-medium break-words">{nome}</span>
         <span className={`text-sm font-medium ${a.status === 'feita' ? 'text-ok' : 'text-erro'}`}>
-          {a.status === 'feita' ? `Tomada · ${dose}` : 'Não feita'} · {a.previsto ? 'horário antigo' : 'registro avulso'}
+          {a.status === 'feita' ? `${t('Tomada')} · ${dose}` : t('Não feita')} · {a.previsto ? t('horário antigo') : t('registro avulso')}
         </span>
       </span>
       <span className="font-mono text-sm font-medium">{horaDe(new Date(a.dataHora))}</span>
@@ -344,22 +345,16 @@ function LinhaAvulsa({ a, saindo, dose, nome, prot, abrir }: { a: Aplicacao; sai
 
 // ---------- Sua semana ----------
 
-const SEMANA_3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
-/** "9 a 15 de nov" / "28 de dez a 3 de jan" */
-function intervaloSemana(a: string, b: string): string {
-  const [da, db] = [dataDiaMes(a).split('/'), dataDiaMes(b).split('/')]
-  return da[1] === db[1] ? `${da[0]} a ${db[0]} de ${db[1]}` : `${da[0]} de ${da[1]} a ${db[0]} de ${db[1]}`
-}
 
 /** Texto completo do dia para leitor de tela e para a folha: "2 previstas · 1 tomada · 1 sem registro". */
 function contagemDia(r: ResumoDia, hoje: string): string {
-  if (r.previstas === 0) return 'Nenhuma dose prevista'
-  const partes = [plural(r.previstas, 'prevista', 'previstas')]
-  if (r.dia <= hoje) partes.push(plural(r.feitas, 'tomada', 'tomadas'))
-  if (r.puladas) partes.push(plural(r.puladas, 'não feita', 'não feitas'))
-  if (r.semRegistro) partes.push(`${r.semRegistro} sem registro`)
-  if (r.aFazer && r.dia <= hoje) partes.push(plural(r.aFazer, 'a fazer', 'a fazer'))
+  if (r.previstas === 0) return t('Nenhuma dose prevista')
+  const partes = [plural(r.previstas, t('prevista'), t('previstas'))]
+  if (r.dia <= hoje) partes.push(plural(r.feitas, t('tomada'), t('tomadas')))
+  if (r.puladas) partes.push(plural(r.puladas, t('não feita'), t('não feitas')))
+  if (r.semRegistro) partes.push(`${r.semRegistro} ${t('sem registro')}`)
+  if (r.aFazer && r.dia <= hoje) partes.push(plural(r.aFazer, t('a fazer'), t('a fazer')))
   return partes.join(' · ')
 }
 
@@ -368,8 +363,8 @@ function SuaSemana({ semana, hoje, base, abrirDia }: { semana: ResumoSemana; hoj
   return (
     <section aria-labelledby="t-semana" className="anima-entrada flex flex-col gap-3" style={{ '--i': 2 } as CSSProperties}>
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id="t-semana" className="text-xl font-semibold">Sua semana</h2>
-        <span className="text-sm font-medium text-fraco">{intervaloSemana(dias[0].dia, dias[6].dia)}</span>
+        <h2 id="t-semana" className="text-xl font-semibold">{t('Sua semana')}</h2>
+        <span className="text-sm font-medium text-fraco">{intervaloDias(dias[0].dia, dias[6].dia)}</span>
       </div>
       <div className="-mx-2 grid grid-cols-7 gap-0.5">
         {dias.map((r) => (
@@ -378,15 +373,15 @@ function SuaSemana({ semana, hoje, base, abrirDia }: { semana: ResumoSemana; hoj
       </div>
       <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-suave">
         {semana.previstas === 0 ? (
-          <span>Nenhuma dose prevista nesta semana.</span>
+          <span>{t('Nenhuma dose prevista nesta semana.')}</span>
         ) : (
           <span>
-            <b className="text-texto"><NumeroAnimado valor={semana.feitas} /> de {semana.previstas}</b> {semana.previstas === 1 ? 'dose tomada' : 'doses tomadas'} nesta semana
+            <b className="text-texto"><NumeroAnimado valor={semana.feitas} /> {t('de')} {semana.previstas}</b> {semana.previstas === 1 ? t('dose tomada nesta semana') : t('doses tomadas nesta semana')}
           </span>
         )}
         {semana.sequencia > 1 && (
           <span className="inline-flex items-center gap-1 text-sm font-medium text-ok">
-            <IcoCheck tam={16} /> Tudo feito nos últimos {semana.sequencia} dias de dose
+            <IcoCheck tam={16} /> {t('Tudo feito nos últimos {n} dias de dose', { n: semana.sequencia })}
           </span>
         )}
       </p>
@@ -415,10 +410,10 @@ function CelulaDia({ r, hoje, base, abrir }: { r: ResumoDia; hoje: string; base:
       type="button"
       onClick={abrir}
       aria-current={ehHoje ? 'date' : undefined}
-      aria-label={`${ehHoje ? 'Hoje, ' : ''}${dataLonga(r.dia)}: ${contagemDia(r, hoje).toLowerCase()}`}
+      aria-label={`${ehHoje ? t('Hoje') + ', ' : ''}${dataLonga(r.dia)}: ${contagemDia(r, hoje).toLowerCase()}`}
       className={`tocavel flex min-h-[96px] min-w-0 flex-col items-center justify-between gap-1 rounded-xl border px-0.5 py-2 ${ehHoje ? 'border-acento bg-sup shadow-[inset_0_0_0_1px_var(--color-acento)]' : 'border-linha bg-sup'}`}
     >
-      <span className={`text-xs font-medium ${ehHoje ? 'text-texto' : 'text-fraco'}`}>{ehHoje ? 'hoje' : SEMANA_3[parseDia(r.dia).getDay()]}</span>
+      <span className={`text-xs font-medium ${ehHoje ? 'text-texto' : 'text-fraco'}`}>{ehHoje ? t('hoje') : diaCurto(parseDia(r.dia).getDay())}</span>
       <span className={`text-xl leading-none font-semibold ${futuro || ehHoje ? 'text-texto' : 'text-suave'}`}>{parseDia(r.dia).getDate()}</span>
       <span aria-hidden="true" className="flex h-1.5 items-center gap-0.5">
         {cores.map((p, k) => <PontoCor key={k} protocolo={p} tam={6} />)}
@@ -431,10 +426,10 @@ function CelulaDia({ r, hoje, base, abrir }: { r: ResumoDia; hoje: string; base:
 /** M10 Doses de um dia (tocar num dia da semana ou no aviso de ontem). Dias passados registram pelo fluxo de dose atrasada. */
 function FolhaDia({ r, hoje, base, fechar, clicar }: { r: ResumoDia; hoje: string; base: Base; fechar: () => void; clicar: (d: DoseDoDia) => void }) {
   const rel = difDias(hoje, r.dia)
-  const titulo = rel === 0 ? 'Hoje' : rel === 1 ? 'Amanhã' : rel === -1 ? 'Ontem' : dataLonga(r.dia).split(',')[0]
+  const titulo = rel === 0 ? t('Hoje') : rel === 1 ? t('Amanhã') : rel === -1 ? t('Ontem') : dataLonga(r.dia).split(',')[0]
   return (
     <Sheet titulo={`${titulo}, ${dataCurta(r.dia)}`} sub={contagemDia(r, hoje)} aoFechar={fechar}>
-      {r.previstas === 0 && <p className="m-0 card p-4 text-sm text-suave">Nenhuma dose prevista neste dia.</p>}
+      {r.previstas === 0 && <p className="m-0 card p-4 text-sm text-suave">{t('Nenhuma dose prevista neste dia.')}</p>}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {r.doses.map((d) => (
           <li key={d.slot.chave + d.slot.itemId}>
@@ -442,8 +437,8 @@ function FolhaDia({ r, hoje, base, fechar, clicar }: { r: ResumoDia; hoje: strin
           </li>
         ))}
       </ul>
-      {r.dia < hoje && r.semRegistro > 0 && <p className="m-0 text-sm text-fraco">Toque numa dose sem registro para dizer o que aconteceu. O app só guarda o que você informar.</p>}
-      {r.dia <= hoje && r.previstas > 0 && <Link to="/historico" onClick={fechar} className="link self-start">Ver histórico do mês</Link>}
+      {r.dia < hoje && r.semRegistro > 0 && <p className="m-0 text-sm text-fraco">{t('Toque numa dose sem registro para dizer o que aconteceu. O app só guarda o que você informar.')}</p>}
+      {r.dia <= hoje && r.previstas > 0 && <Link to="/historico" onClick={fechar} className="link self-start">{t('Ver histórico do mês')}</Link>}
     </Sheet>
   )
 }
@@ -454,16 +449,16 @@ function LinhaDoDia({ d, hoje, base, clicar }: { d: DoseDoDia; hoje: string; bas
   const dose = doseTexto(base, d.slot)
   const texto =
     d.status === 'feita' && ap
-      ? `Tomada às ${horaDe(new Date(ap.dataHora))} · ${textoDoRegistro(base, ap)}`
+      ? `${t('Tomada às {hora}', { hora: horaDe(new Date(ap.dataHora)) })} · ${textoDoRegistro(base, ap)}`
       : d.status === 'pulada'
-        ? 'Não feita'
+        ? t('Não feita')
         : d.status === 'atrasada'
           ? d.slot.dia < hoje
-            ? `${dose} · sem registro`
-            : `${dose} · atrasada`
+            ? `${dose} · ${t('sem registro')}`
+            : `${dose} · ${t('atrasada')}`
           : d.status === 'futura'
-            ? `${dose} · prevista`
-            : `${dose} · pendente`
+            ? `${dose} · ${t('prevista')}`
+            : `${dose} · ${t('pendente')}`
   const cor = d.status === 'feita' ? 'text-ok' : d.status === 'pulada' ? 'text-erro' : d.status === 'atrasada' ? 'text-aviso' : 'text-fraco'
   const conteudo = (
     <>
@@ -510,7 +505,7 @@ function Atencao({ alertas, base, hoje, abrirFrasco, abrirOntem, children }: { a
   const sub = (id: string) => nomeSubstancia(id, base.subs)
   return (
     <section aria-labelledby="t-atencao" className="anima-entrada flex flex-col gap-3" style={{ '--i': 3 } as CSSProperties}>
-      <h2 id="t-atencao" className="text-xl font-semibold">Atenção</h2>
+      <h2 id="t-atencao" className="text-xl font-semibold">{t('Atenção')}</h2>
       {alertas.map((a) => {
         switch (a.tipo) {
           case 'ontem': {
@@ -522,9 +517,9 @@ function Atencao({ alertas, base, hoje, abrirFrasco, abrirOntem, children }: { a
                 tom="neutro"
                 prot={um ? prot(s.protocoloId) : undefined}
                 icone={<IcoCalendario tam={20} />}
-                titulo={um ? `Ontem às ${s.horario} · ${sub(s.substanciaId)}` : `Ontem: ${a.doses.length} doses sem registro`}
-                texto={um ? 'Sem registro. Diga o que aconteceu.' : 'Veja o dia e diga o que aconteceu.'}
-                acao={um ? 'Registrar' : 'Ver'}
+                titulo={um ? `${t('Ontem às {hora}', { hora: s.horario })} · ${sub(s.substanciaId)}` : t('Ontem: {n} doses sem registro', { n: a.doses.length })}
+                texto={um ? t('Sem registro. Diga o que aconteceu.') : t('Veja o dia e diga o que aconteceu.')}
+                acao={um ? t('Registrar') : t('Ver')}
                 onClick={() => abrirOntem(a.doses)}
               />
             )
@@ -532,8 +527,9 @@ function Atencao({ alertas, base, hoje, abrirFrasco, abrirOntem, children }: { a
           case 'vencimento': {
             const f = base.frascos.find((x) => x.id === a.frascoId)
             if (!f) return null
-            const titulo = a.dias < 0 ? `Frasco de ${sub(a.substanciaId)} passou da data` : a.dias === 0 ? `Frasco de ${sub(a.substanciaId)} vence hoje` : `Frasco de ${sub(a.substanciaId)} vence em ${plural(a.dias, 'dia', 'dias')}`
-            return <CartaoAviso key={'v' + a.frascoId} tom="aviso" icone={<IcoAlerta tam={20} />} titulo={titulo} texto="Você decide: descartar, manter ou corrigir a data." acao="Decidir" onClick={() => abrirFrasco(f)} />
+            const nome = sub(a.substanciaId)
+            const titulo = a.dias < 0 ? t('Frasco de {nome} passou da data', { nome }) : a.dias === 0 ? t('Frasco de {nome} vence hoje', { nome }) : t('Frasco de {nome} vence em {dias}', { nome, dias: plural(a.dias, t('dia'), t('dias')) })
+            return <CartaoAviso key={'v' + a.frascoId} tom="aviso" icone={<IcoAlerta tam={20} />} titulo={titulo} texto={t('Você decide: descartar, manter ou corrigir a data.')} acao={t('Decidir')} onClick={() => abrirFrasco(f)} />
           }
           case 'acabando':
             return (
@@ -541,9 +537,9 @@ function Atencao({ alertas, base, hoje, abrirFrasco, abrirOntem, children }: { a
                 key={'a' + a.frascoId}
                 tom="aviso"
                 icone={<IcoEstoque tam={20} />}
-                titulo={a.doses === null ? `Frasco de ${sub(a.substanciaId)} está acabando` : a.doses === 0 ? `Frasco de ${sub(a.substanciaId)}: menos de 1 dose` : `Frasco de ${sub(a.substanciaId)}: ${plural(a.doses, 'dose restante', 'doses restantes')}`}
-                texto="Nenhum outro frasco desta substância no Estoque."
-                acao="Adicionar"
+                titulo={a.doses === null ? t('Frasco de {nome} está acabando', { nome: sub(a.substanciaId) }) : a.doses === 0 ? t('Frasco de {nome}: menos de 1 dose', { nome: sub(a.substanciaId) }) : t('Frasco de {nome}: {doses}', { nome: sub(a.substanciaId), doses: plural(a.doses, t('dose restante'), t('doses restantes')) })}
+                texto={t('Nenhum outro frasco desta substância no Estoque.')}
+                acao={t('Adicionar')}
                 para={`/estoque/frasco/novo?sub=${a.substanciaId}&item=${a.itemId}`}
               />
             )
@@ -556,9 +552,9 @@ function Atencao({ alertas, base, hoje, abrirFrasco, abrirOntem, children }: { a
                 tom="neutro"
                 prot={p}
                 icone={<IcoEstoque tam={20} />}
-                titulo="Adicione o frasco para acompanhar o estoque"
-                texto={`${p ? nomeProtocolo(p, base.itens, base.subs) : ''}${varias ? ` · ${sub(a.substanciaId)}` : ''} · sem frasco no estoque`}
-                acao="Adicionar"
+                titulo={t('Adicione o frasco para acompanhar o estoque')}
+                texto={`${p ? nomeProtocolo(p, base.itens, base.subs) : ''}${varias ? ` · ${sub(a.substanciaId)}` : ''} · ${t('sem frasco no estoque')}`}
+                acao={t('Adicionar')}
                 para={`/estoque/frasco/novo?sub=${a.substanciaId}&item=${a.itemId}`}
               />
             )
@@ -566,9 +562,9 @@ function Atencao({ alertas, base, hoje, abrirFrasco, abrirOntem, children }: { a
           case 'termina': {
             const p = prot(a.protocoloId)
             if (!p) return null
-            const quando = a.dias === 0 ? 'hoje' : a.dias === 1 ? 'amanhã' : diaRelativo(a.fim, hoje).toLowerCase()
+            const quando = a.dias === 0 ? t('hoje') : a.dias === 1 ? t('amanhã') : diaRelativo(a.fim, hoje).toLowerCase()
             return (
-              <CartaoAviso key={'t' + a.protocoloId} tom="neutro" prot={p} icone={<IcoProtocolos tam={20} />} titulo={`${nomeProtocolo(p, base.itens, base.subs)} termina ${quando}`} texto={`Último dia: ${dataCurta(a.fim)}`} acao="Ver" para={`/protocolos/${p.id}`} />
+              <CartaoAviso key={'t' + a.protocoloId} tom="neutro" prot={p} icone={<IcoProtocolos tam={20} />} titulo={t('{nome} termina {quando}', { nome: nomeProtocolo(p, base.itens, base.subs), quando })} texto={t('Último dia: {data}', { data: dataCurta(a.fim) })} acao={t('Ver')} para={`/protocolos/${p.id}`} />
             )
           }
         }
@@ -585,13 +581,13 @@ function ProximasDoses({ grupos, base, hoje }: { grupos: { dia: string; doses: S
   return (
     <section aria-labelledby="t-proximas" className="anima-entrada flex flex-col gap-2" style={{ '--i': 4 } as CSSProperties}>
       <div className="flex items-center justify-between">
-        <h2 id="t-proximas" className="text-xl font-semibold">Próximas doses</h2>
-        <Link to="/protocolos" className="link px-1">Ver tudo</Link>
+        <h2 id="t-proximas" className="text-xl font-semibold">{t('Próximas doses')}</h2>
+        <Link to="/protocolos" className="link px-1">{t('Ver tudo')}</Link>
       </div>
       <div className="card flex flex-col overflow-hidden">
         {grupos.map((g) => (
           <div key={g.dia} className="flex flex-col border-t border-sup2 first:border-t-0">
-            <span className="px-4 pt-3 text-sm font-medium text-fraco">{difDias(hoje, g.dia) === 1 ? 'Amanhã' : dataLonga(g.dia).split(',')[0]} · {dataCurta(g.dia)}</span>
+            <span className="px-4 pt-3 text-sm font-medium text-fraco">{difDias(hoje, g.dia) === 1 ? t('Amanhã') : dataLonga(g.dia).split(',')[0]} · {dataCurta(g.dia)}</span>
             {g.doses.map((s) => {
               const p = base.protocolos.find((x) => x.id === s.protocoloId)
               return (
@@ -614,29 +610,29 @@ function ProximasDoses({ grupos, base, hoje }: { grupos: { dia: string; doses: S
 
 function Atalhos({ peso, estoque, base }: { peso: ReturnType<typeof resumoPeso>; estoque: ReturnType<typeof resumoEstoquePainel>; base: Base }) {
   const kg = (v: number) => `${fmtNum(v, 1)} kg`
-  const variacao = !peso ? '' : peso.registros < 2 ? `registrado em ${dataDiaMes(peso.ultimo.data)}` : peso.variacao === 0 ? `igual a ${dataDiaMes(peso.primeiro.data)}` : `${peso.variacao > 0 ? '+' : '−'}${kg(Math.abs(peso.variacao))} desde ${dataDiaMes(peso.primeiro.data)}`
+  const variacao = !peso ? '' : peso.registros < 2 ? t('registrado em {data}', { data: dataDiaMes(peso.ultimo.data) }) : peso.variacao === 0 ? t('igual a {data}', { data: dataDiaMes(peso.primeiro.data) }) : `${peso.variacao > 0 ? '+' : '−'}${kg(Math.abs(peso.variacao))} ${t('desde {data}', { data: dataDiaMes(peso.primeiro.data) })}`
   const perto = estoque.maisPerto
   return (
     <section aria-labelledby="t-atalhos" className="anima-entrada flex flex-col gap-3" style={{ '--i': 5 } as CSSProperties}>
-      <h2 id="t-atalhos" className="text-xl font-semibold">Peso e estoque</h2>
+      <h2 id="t-atalhos" className="text-xl font-semibold">{t('Peso e estoque')}</h2>
       <div className="card flex flex-col">
         <div className="flex items-center gap-1 border-b border-sup2 pr-2">
           <Link to="/peso" className="tocavel flex min-h-[60px] min-w-0 flex-1 items-center gap-3 px-4 py-3">
             <IcoPeso tam={20} className="shrink-0 text-fraco" />
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm font-medium">{peso ? kg(peso.ultimo.kg) : 'Peso'}</span>
-              <span className="text-sm text-fraco">{peso ? variacao : 'Nenhum peso registrado'}</span>
+              <span className="text-sm font-medium">{peso ? kg(peso.ultimo.kg) : t('Peso')}</span>
+              <span className="text-sm text-fraco">{peso ? variacao : t('Nenhum peso registrado')}</span>
             </span>
           </Link>
           <Link to="/peso/medicao/nova" className="btn-secundario-curto shrink-0">
-            <IcoMais tam={16} /> Registrar
+            <IcoMais tam={16} /> {t('Registrar')}
           </Link>
         </div>
         <Link to="/estoque" className="tocavel flex min-h-[60px] items-center gap-3 px-4 py-3">
           <IcoEstoque tam={20} className="shrink-0 text-fraco" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-sm font-medium">{estoque.emUso === 0 ? 'Nenhum frasco em uso' : plural(estoque.emUso, 'frasco em uso', 'frascos em uso')}</span>
-            {perto && <span className="text-sm text-fraco">{nomeSubstancia(perto.substanciaId, base.subs)}: {perto.doses === 0 ? 'menos de 1 dose' : plural(perto.doses, 'dose restante', 'doses restantes')}</span>}
+            <span className="text-sm font-medium">{estoque.emUso === 0 ? t('Nenhum frasco em uso') : plural(estoque.emUso, t('frasco em uso'), t('frascos em uso'))}</span>
+            {perto && <span className="text-sm text-fraco">{nomeSubstancia(perto.substanciaId, base.subs)}: {perto.doses === 0 ? t('menos de 1 dose') : plural(perto.doses, t('dose restante'), t('doses restantes'))}</span>}
           </span>
           <IcoSeta tam={20} className="text-fraco" />
         </Link>
@@ -659,19 +655,19 @@ function LembreteDoBackup({ lembrete, hoje, envio }: { lembrete: LembreteBackup;
       <span className="flex items-start gap-3">
         <IcoAlerta tam={20} className="shrink-0 text-aviso" />
         <b id="t-lembrete-backup" className="text-sm font-semibold text-aviso-texto">
-          {lembrete.tipo === 'primeiro' ? 'Você ainda não tem backup' : `Último backup há ${lembrete.dias} dias`}
+          {lembrete.tipo === 'primeiro' ? t('Você ainda não tem backup') : t('Último backup há {n} dias', { n: lembrete.dias })}
         </b>
       </span>
       {lembrete.tipo === 'primeiro' ? (
         <AvisoRisco compacto />
       ) : (
-        <p className="m-0 text-sm leading-relaxed text-suave">Você registrou coisas novas desde então. Uma cópia atualizada protege esses registros.</p>
+        <p className="m-0 text-sm leading-relaxed text-suave">{t('Você registrou coisas novas desde então. Uma cópia atualizada protege esses registros.')}</p>
       )}
       <div className="flex flex-col gap-1">
         <button type="button" className="btn-secundario" disabled={envio.ocupado} aria-busy={envio.ocupado} onClick={() => void enviarAgora()}>
-          {envio.ocupado ? 'Preparando…' : 'Enviar backup agora'}
+          {envio.ocupado ? t('Preparando…') : t('Enviar backup agora')}
         </button>
-        <button type="button" className="btn-texto" onClick={() => void repo.setConfig('backupAdiadoAte', adiarLembrete(hoje))}>Lembrar depois</button>
+        <button type="button" className="btn-texto" onClick={() => void repo.setConfig('backupAdiadoAte', adiarLembrete(hoje))}>{t('Lembrar depois')}</button>
       </div>
     </section>
   )

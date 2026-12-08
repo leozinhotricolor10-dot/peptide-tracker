@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import { IcoCheck, IcoFechar, IcoVoltar, IcoX } from './icones.tsx'
 import { useVoltar } from './navegar.ts'
 import { mesclarSaida, reduzirMovimento } from './movimento.ts'
+import { t } from '../i18n.ts'
 
 export { reduzirMovimento }
 
@@ -44,7 +45,7 @@ export function Cabecalho({
   return (
     <div className="flex items-center gap-1">
       {acao !== undefined && (
-        <button type="button" onClick={clicar} aria-label={fechar ? 'Cancelar' : 'Voltar'} className="icone-btn -ml-2.5">
+        <button type="button" onClick={clicar} aria-label={fechar ? t('Cancelar') : t('Voltar')} className="icone-btn -ml-2.5">
           {fechar ? <IcoFechar /> : <IcoVoltar />}
         </button>
       )}
@@ -58,7 +59,7 @@ export function Cabecalho({
 }
 
 export function Passo({ n, total = 4 }: { n: number; total?: number }) {
-  return <span className="text-xs font-medium text-fraco">Passo {n} de {total}</span>
+  return <span className="text-xs font-medium text-fraco">{t('Passo {n} de {total}', { n, total })}</span>
 }
 
 /**
@@ -153,7 +154,7 @@ export function Sheet({ titulo, sub, aoFechar, children }: { titulo: ReactNode; 
             {sub && <span className="text-sm font-medium text-fraco">{sub}</span>}
           </div>
           {aoFechar && (
-            <button type="button" onClick={aoFechar} aria-label="Fechar" className="icone-btn -mr-2.5">
+            <button type="button" onClick={aoFechar} aria-label={t('Fechar')} className="icone-btn -mr-2.5">
               <IcoFechar tam={20} />
             </button>
           )}
@@ -195,7 +196,7 @@ export function Vazio({ titulo, texto, children, icone, desenho }: { titulo: str
 }
 
 /** Link para um item que não existe mais (apagado, ou endereço digitado errado). */
-export function NaoAchou({ titulo, texto = 'Ele pode ter sido apagado.', para = '/hoje', rotulo = 'Ir para Hoje' }: { titulo: string; texto?: string; para?: string; rotulo?: string }) {
+export function NaoAchou({ titulo, texto = t('Ele pode ter sido apagado.'), para = '/hoje', rotulo = t('Ir para Hoje') }: { titulo: string; texto?: string; para?: string; rotulo?: string }) {
   return (
     <Tela className="min-h-dvh">
       <Cabecalho titulo={titulo} voltar />
@@ -224,16 +225,16 @@ export function Carregando({ linhas = 3 }: { linhas?: number }) {
   if (fase === 'demorou') {
     return (
       <div role="alert" className="flex min-h-[40dvh] flex-col items-center justify-center gap-3 px-2 text-center">
-        <b className="text-lg">Está demorando mais que o normal</b>
-        <p className="m-0 text-sm text-suave">Seus dados continuam salvos neste aparelho.</p>
-        <button type="button" className="btn-primario" onClick={() => window.location.reload()}>Recarregar</button>
-        <a href="#/hoje" className="btn-texto">Ir para Hoje</a>
+        <b className="text-lg">{t('Está demorando mais que o normal')}</b>
+        <p className="m-0 text-sm text-suave">{t('Seus dados continuam salvos neste aparelho.')}</p>
+        <button type="button" className="btn-primario" onClick={() => window.location.reload()}>{t('Recarregar')}</button>
+        <a href="#/hoje" className="btn-texto">{t('Ir para Hoje')}</a>
       </div>
     )
   }
   return (
     <div role="status" className="flex min-h-[40dvh] flex-col gap-3">
-      <span className="sr-only">Carregando…</span>
+      <span className="sr-only">{t('Carregando…')}</span>
       {fase === 'esqueleto' &&
         Array.from({ length: linhas }, (_, i) => (
           <div key={i} aria-hidden="true" className="esqueleto flex h-[76px] flex-col justify-center gap-3 px-4" style={{ animationDelay: `${i * 60}ms` }}>
@@ -278,9 +279,9 @@ export function useListaComSaida<T>(itens: T[], chave: (x: T) => string): { item
 /** Status sempre com ícone + texto (nunca só cor). */
 export function StatusTomada({ status }: { status: 'feita' | 'pulada' }) {
   return status === 'feita' ? (
-    <span className="inline-flex items-center gap-1 font-medium text-ok"><IcoCheck tam={16} /> Tomada</span>
+    <span className="inline-flex items-center gap-1 font-medium text-ok"><IcoCheck tam={16} /> {t('Tomada')}</span>
   ) : (
-    <span className="inline-flex items-center gap-1 font-medium text-erro"><IcoX tam={16} /> Perdida (não feita)</span>
+    <span className="inline-flex items-center gap-1 font-medium text-erro"><IcoX tam={16} /> {t('Perdida (não feita)')}</span>
   )
 }
 

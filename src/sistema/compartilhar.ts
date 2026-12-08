@@ -5,6 +5,7 @@
 // está na lista. Por isso, se o .json não passa, o app tenta o mesmo conteúdo como .txt
 // (o app importa os dois). O conteúdo é exatamente o mesmo arquivo de backup.
 import { baixarArquivo } from './imagem.ts'
+import { t } from '../i18n.ts'
 
 export interface NavegadorShare {
   canShare?: (dados?: ShareData) => boolean
@@ -22,7 +23,7 @@ export type ResultadoEnvio =
   | { tipo: 'precisa-toque'; arquivo: File }
   | { tipo: 'erro'; mensagem: string; arquivo: File }
 
-export const TITULO_COMPARTILHAR = 'Backup do Peptide Tracker'
+export const TITULO_COMPARTILHAR = () => t('Backup do Peptide Tracker')
 
 /** Versões do arquivo que podem ir pelo compartilhamento, na ordem de preferência. */
 export function versoesDoArquivo(conteudo: Blob, nomeJson: string): File[] {
@@ -46,13 +47,13 @@ export function arquivoCompartilhavel(nav: NavegadorShare | undefined, versoes: 
 /** Abre o compartilhamento com um arquivo já pronto. */
 export async function compartilharArquivo(nav: NavegadorShare, arquivo: File): Promise<ResultadoEnvio> {
   try {
-    await nav.share!({ files: [arquivo], title: TITULO_COMPARTILHAR })
+    await nav.share!({ files: [arquivo], title: TITULO_COMPARTILHAR() })
     return { tipo: 'compartilhado', arquivo }
   } catch (e) {
     const nome = (e as { name?: string } | null)?.name
     if (nome === 'AbortError') return { tipo: 'cancelado' }
     if (nome === 'NotAllowedError') return { tipo: 'precisa-toque', arquivo }
-    return { tipo: 'erro', mensagem: 'O celular não conseguiu abrir o envio do arquivo.', arquivo }
+    return { tipo: 'erro', mensagem: t('O celular não conseguiu abrir o envio do arquivo.'), arquivo }
   }
 }
 

@@ -2,6 +2,7 @@
 // Só transform/opacity e stroke-dashoffset num SVG pequeno. Com "reduzir movimento", aparece pronto.
 import type { ReactNode } from 'react'
 import { useNumeroAnimado } from './movimento.ts'
+import { t } from '../i18n.ts'
 
 /** Número que rola do valor antigo ao novo quando muda (saldo, contadores, peso). */
 export function NumeroAnimado({ valor, formatar = (v) => String(Math.round(v)) }: { valor: number; formatar?: (v: number) => string }) {
@@ -53,9 +54,9 @@ export function TudoFeito({ total, animar, children }: { total: number; animar: 
     <div role="status" className={`card relative flex items-center gap-4 overflow-hidden p-5 ${animar ? 'tudo-feito-entra' : ''}`}>
       <CheckAnimado tam={56} festa grande animar={animar} className="bg-ok text-sobre-acento" onda="border-ok" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-xl leading-tight font-semibold text-texto">Tudo feito hoje</span>
+        <span className="text-xl leading-tight font-semibold text-texto">{t('Tudo feito hoje')}</span>
         <span className="text-sm font-medium text-ok">
-          {total === 1 ? 'A dose de hoje está registrada' : `As ${total} doses de hoje estão registradas`}
+          {total === 1 ? t('A dose de hoje está registrada') : t('As {n} doses de hoje estão registradas', { n: total })}
         </span>
         {children}
       </span>

@@ -1,7 +1,8 @@
 // Regras de quando cada dose está prevista (frequência + ciclo on/off + pausa + fim).
 // Puro e testado (agenda.test.ts). Não sugere nada: só expande o que a pessoa cadastrou.
 import type { Aplicacao, EstadoProtocolo, Frequencia, ItemProtocolo, Protocolo } from './tipos.ts'
-import { SEMANA_CURTA, diaDe, diaSemana, difDias, instante, somaDias } from './datas.ts'
+import { diaCurto, diaDe, diaSemana, difDias, instante, somaDias } from './datas.ts'
+import { t } from '../i18n.ts'
 
 export interface Slot {
   protocoloId: string
@@ -156,17 +157,17 @@ export function progresso(p: Protocolo, hoje: string): Progresso {
   let texto: string
   if (diaN < 1) {
     const faltam = 1 - diaN
-    texto = faltam === 1 ? 'Começa amanhã' : `Começa em ${faltam} dias`
+    texto = faltam === 1 ? t('Começa amanhã') : t('Começa em {n} dias', { n: faltam })
   } else if (p.fim) {
     const total = difDias(p.inicio, p.fim) + 1
     if ((total % 7 === 0 && total >= 14) || total > 90) {
       const semanas = Math.ceil(total / 7)
-      texto = `Semana ${Math.min(semanas, Math.ceil(diaN / 7))} de ${semanas}`
+      texto = t('Semana {n} de {total}', { n: Math.min(semanas, Math.ceil(diaN / 7)), total: semanas })
     } else {
-      texto = `Dia ${Math.min(diaN, total)} de ${total}`
+      texto = t('Dia {n} de {total}', { n: Math.min(diaN, total), total })
     }
   } else {
-    texto = diaN > 60 ? `Semana ${Math.ceil(diaN / 7)}` : `Dia ${diaN}`
+    texto = diaN > 60 ? t('Semana {n}', { n: Math.ceil(diaN / 7) }) : t('Dia {n}', { n: diaN })
   }
   let pausaDeCiclo = false
   let diasAteVoltar: number | undefined
@@ -181,20 +182,20 @@ export function progresso(p: Protocolo, hoje: string): Progresso {
 function listaHoras(h: string[]): string {
   const hs = [...h].sort()
   if (hs.length <= 1) return hs.join('')
-  return hs.slice(0, -1).join(', ') + ' e ' + hs[hs.length - 1]
+  return t('{a} e {b}', { a: hs.slice(0, -1).join(', '), b: hs[hs.length - 1] })
 }
 
 /** 'todo dia às 08:00 e 20:00', 'a cada 3 dias às 13:00', 'seg e qui às 13:00' */
 export function descreverFrequencia(f: Frequencia, horarios: string[]): string {
-  const horas = horarios.length ? ` às ${listaHoras(horarios)}` : ''
+  const horas = horarios.length ? ' ' + t('às {horas}', { horas: listaHoras(horarios) }) : ''
   switch (f.tipo) {
     case 'diaria':
-      return `todo dia${horas}`
+      return `${t('todo dia')}${horas}`
     case 'cadaN':
-      return f.n === 1 ? `todo dia${horas}` : `a cada ${f.n} dias${horas}`
+      return f.n === 1 ? `${t('todo dia')}${horas}` : `${t('a cada {n} dias', { n: f.n })}${horas}`
     case 'semana': {
-      const dias = [...f.dias].sort().map((d) => SEMANA_CURTA[d])
-      const txt = dias.length <= 1 ? dias.join('') : dias.slice(0, -1).join(', ') + ' e ' + dias[dias.length - 1]
+      const dias = [...f.dias].sort().map(diaCurto)
+      const txt = dias.length <= 1 ? dias.join('') : t('{a} e {b}', { a: dias.slice(0, -1).join(', '), b: dias[dias.length - 1] })
       return `${txt}${horas}`
     }
   }
@@ -205,11 +206,11 @@ export function frequenciaCurta(f: Frequencia, horarios: string[]): string {
   const n = Math.max(1, horarios.length)
   switch (f.tipo) {
     case 'diaria':
-      return `${n}x ao dia`
+      return t('{n}x ao dia', { n })
     case 'cadaN':
-      return f.n === 1 ? `${n}x ao dia` : `a cada ${f.n} dias`
+      return f.n === 1 ? t('{n}x ao dia', { n }) : t('a cada {n} dias', { n: f.n })
     case 'semana':
-      return `${f.dias.length * n}x por semana`
+      return t('{n}x por semana', { n: f.dias.length * n })
   }
 }
 

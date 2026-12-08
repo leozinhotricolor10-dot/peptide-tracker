@@ -1,7 +1,8 @@
 // Backup assistido: quando lembrar do backup, o texto do "último backup" e a detecção simples de
 // iPhone. Puro e testado (backup-lembrete.test.ts). Os dados vivem só no aparelho; o lembrete é o
 // que evita perder tudo ao trocar de celular ou limpar o navegador.
-import { diaDe, difDias, pad, parseDia, somaDias } from './datas.ts'
+import { diaDe, difDias, parseDia, somaDias } from './datas.ts'
+import { locale, t } from '../i18n.ts'
 
 /** Primeiro lembrete: a partir deste número de doses registradas (ou 1 dia de uso). */
 export const REGISTROS_PRIMEIRO_LEMBRETE = 3
@@ -56,13 +57,12 @@ export function adiarLembrete(hoje: string): string {
 
 /** "Último backup: há 12 dias (03/11)" ou "Você ainda não fez nenhum backup". */
 export function textoUltimoBackup(ultimoBackup: string | undefined, hoje: string): string {
-  if (!ultimoBackup || Number.isNaN(new Date(ultimoBackup).getTime())) return 'Você ainda não fez nenhum backup'
+  if (!ultimoBackup || Number.isNaN(new Date(ultimoBackup).getTime())) return t('Você ainda não fez nenhum backup')
   const dia = diaDe(new Date(ultimoBackup))
-  const d = parseDia(dia)
-  const curto = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`
+  const curto = parseDia(dia).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' })
   const dias = difDias(dia, hoje)
-  const quando = dias <= 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`
-  return `Último backup: ${quando} (${curto})`
+  const quando = dias <= 0 ? t('hoje') : dias === 1 ? t('ontem') : t('há {n} dias', { n: dias })
+  return t('Último backup: {quando} ({data})', { quando, data: curto })
 }
 
 /** iPhone/iPad, de forma simples (iPad novo se apresenta como Mac com toque). */
