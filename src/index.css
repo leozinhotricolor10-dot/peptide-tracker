@@ -637,3 +637,52 @@ body:has([data-camada]) .vt-avisos {
   top: max(16px, env(safe-area-inset-top));
   bottom: auto;
 }
+
+/* Impressão (relatório do protocolo, "Salvar em PDF"): só o <main> sai no papel, sem faixas, avisos,
+   abertura, camadas nem animação; tabelas repetem o cabeçalho e linhas não se partem; o rodapé do relatório
+   é o <tfoot> da tabela de layout (a única forma de repetir no pé de cada página no Chrome e no Safari). */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  #root > :not(main),
+  body > :not(#root) {
+    display: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .relatorio,
+  .relatorio * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .relatorio thead {
+    display: table-header-group;
+  }
+  .relatorio .dados tr,
+  .relatorio li {
+    break-inside: avoid;
+  }
+  .relatorio h2 {
+    break-after: avoid;
+  }
+  /* blocos simples (flex parte tabela no meio da página); o espaçamento vem das margens */
+  .relatorio .conteudo,
+  .relatorio section {
+    display: block;
+  }
+  .relatorio .conteudo > * + * {
+    margin-top: 20px;
+  }
+  .relatorio section > * + * {
+    margin-top: 8px;
+  }
+}

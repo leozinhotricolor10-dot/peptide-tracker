@@ -8,6 +8,7 @@ import { ErroGeral, Inicio, NaoEncontrada, Raiz, avisarNovaVersao } from './app.
 import { AvisoAntigo, BoasVindas, Instalar, Saida } from './telas/inicio.tsx'
 import { Hoje } from './telas/hoje.tsx'
 import { DetalheProtocolo, Historico, Protocolos } from './telas/protocolos.tsx'
+import { RelatorioProtocolo } from './telas/relatorio.tsx'
 import {
   CarregarRascunho,
   CriarSubstancia,
@@ -57,6 +58,7 @@ const router = createHashRouter([
       { path: 'hoje', element: <Hoje /> },
       { path: 'protocolos', element: <Protocolos /> },
       { path: 'protocolos/:id', element: <DetalheProtocolo /> },
+      { path: 'protocolos/:id/relatorio', element: <RelatorioProtocolo /> },
       { path: 'protocolos/:id/editar', element: <CarregarRascunho modo="editar" /> },
       { path: 'protocolos/:id/duplicar', element: <CarregarRascunho modo="duplicar" /> },
       { path: 'historico', element: <Historico /> },

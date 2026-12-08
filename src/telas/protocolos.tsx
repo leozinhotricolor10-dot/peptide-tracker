@@ -21,7 +21,7 @@ import { useNumeroAnimado, useRecente } from '../ui/movimento.ts'
 
 const ABAS = ['ativo', 'pausado', 'encerrado'] as const
 
-const ROTULO_ESTADO: Record<EstadoProtocolo, string> = { ativo: 'Ativo', pausado: 'Pausado', encerrado: 'Concluído' }
+export const ROTULO_ESTADO: Record<EstadoProtocolo, string> = { ativo: 'Ativo', pausado: 'Pausado', encerrado: 'Concluído' }
 
 function SeloEstado({ estado }: { estado: EstadoProtocolo }) {
   const cls = estado === 'ativo' ? 'bg-sup2 text-suave' : estado === 'pausado' ? 'bg-aviso-fundo text-aviso' : 'bg-sup2 text-fraco'
@@ -270,7 +270,8 @@ export function DetalheProtocolo() {
         <UltimosRegistros registros={registros.slice(0, 3)} base={base} hoje={hoje} abrir={(id) => abrir({ tipo: 'opcoes', aplicacaoId: id })} />
       </section>
 
-      {estado !== 'encerrado' && <button type="button" className="btn-primario mt-auto" onClick={registrarAgora}>Registrar dose agora</button>}
+      <Link to={`/protocolos/${p.id}/relatorio`} className="btn-secundario mt-auto">Exportar</Link>
+      {estado !== 'encerrado' && <button type="button" className="btn-primario" onClick={registrarAgora}>Registrar dose agora</button>}
 
       {acao === 'menu' && (
         <Sheet titulo={nome} aoFechar={() => setAcao(null)}>

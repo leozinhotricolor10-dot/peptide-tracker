@@ -95,7 +95,7 @@ function aparelho(hoje, tudoFeito) {
   }
   const medicoes = Array.from({ length: 8 }, (_, k) => ({ id: `m${k}`, data: somaDias(hoje, -28 + k * 4), pesoKg: 84.2 - k * 0.45, medidas: { cintura: 92 - k * 0.4, quadril: 101 - k * 0.2 } }))
   const config = [
-    { chave: 'aceite', valor: { versao: '1', em: criado } },
+    { chave: 'aceite', valor: { versao: '2', em: criado } },
     { chave: 'onboarding', valor: true },
     { chave: 'primeiroUso', valor: somaDias(hoje, -20) },
     { chave: 'ultimoBackup', valor: `${somaDias(hoje, -10)}T12:00:00.000Z` },
