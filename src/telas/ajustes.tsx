@@ -20,7 +20,7 @@ import { BotaoAcao } from '../ui/acao.tsx'
 import { baixarArquivo } from '../sistema/imagem.ts'
 import { avisoDeTeste, permissaoAtual, suporteAviso, temGatilhos, TEXTO_AVISO } from '../sistema/avisos.ts'
 import { useInstalacao } from '../sistema/instalar.ts'
-import { AvisosBloqueados, PrePermissao, VERSAO_AVISO } from './inicio.tsx'
+import { AvisosBloqueados, PrePermissao, VERSAO_AVISO, VIGENCIA_TERMOS } from './inicio.tsx'
 import { rascunho } from './rascunho.ts'
 import type { Substancia } from '../dominio/tipos.ts'
 
@@ -392,16 +392,15 @@ export function Backup() {
   )
 }
 
-/** Restaurar a partir do primeiro acesso (T01) ou do Hoje vazio. */
+/** Restaurar a partir das boas-vindas (depois do aceite) ou do Hoje vazio. */
 export function RestaurarInicio() {
   const nav = useNavigate()
-  const aceite = useConfig('aceite')
   return (
     <Tela className="min-h-dvh">
       <Cabecalho titulo="Restaurar backup" voltar />
       <p className="m-0 text-base leading-relaxed text-suave">Escolha o arquivo de backup do app (termina em .json, ou .txt quando foi enviado pelo celular). Você vê o conteúdo antes de confirmar.</p>
       <Nota>Nada sai do aparelho: o arquivo é lido aqui mesmo.</Nota>
-      <Restaurador aoRestaurar={() => nav(aceite.valor ? '/hoje' : '/boas-vindas?depois=hoje', { replace: true })}>
+      <Restaurador aoRestaurar={() => nav('/hoje', { replace: true })}>
         {(abrir) => <button type="button" className="btn-primario mt-auto" onClick={abrir}><IcoUpload tam={20} /> Escolher arquivo</button>}
       </Restaurador>
     </Tela>
@@ -484,7 +483,7 @@ export function Sobre() {
         <h2 className="text-xl font-semibold">O que o app não faz</h2>
         <p className="m-0 text-sm text-suave">Não sugere substâncias, doses ou protocolos, não vende produtos e não indica fornecedores.</p>
       </section>
-      <p className="m-0 text-center text-sm text-fraco">Peptide Tracker (nome provisório) · versão {VERSAO_APP} · [CONTATO]</p>
+      <p className="m-0 text-center text-sm text-fraco">Peptide Tracker (nome provisório) · versão {VERSAO_APP} · [E-MAIL DE CONTATO]</p>
     </Tela>
   )
 }
@@ -493,8 +492,9 @@ function TextoLegal({ titulo, children }: { titulo: string; children: ReactNode 
   return (
     <Tela>
       <Cabecalho titulo={titulo} voltar />
-      <Nota tipo="aviso">Texto provisório. Precisa de revisão jurídica antes do lançamento.</Nota>
-      <div className="flex flex-col gap-3 text-sm leading-relaxed text-suave [&_h2]:mt-2 [&_h2]:text-lg [&_h2]:font-medium [&_h2]:text-texto">{children}</div>
+      <Nota tipo="aviso">Texto provisório, ainda sem revisão de advogado. Será trocado pelo texto revisado antes da divulgação do app.</Nota>
+      <p className="m-0 text-sm text-fraco">Versão {VERSAO_AVISO} · em vigor desde {VIGENCIA_TERMOS}</p>
+      <div className="flex flex-col gap-3 text-sm leading-relaxed text-suave [&_h2]:mt-2 [&_h2]:text-lg [&_h2]:font-medium [&_h2]:text-texto [&_ul]:m-0 [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1 [&_ul]:pl-5">{children}</div>
     </Tela>
   )
 }
@@ -502,18 +502,37 @@ function TextoLegal({ titulo, children }: { titulo: string; children: ReactNode 
 export function Privacidade() {
   return (
     <TextoLegal titulo="Política de privacidade">
-      <h2>1. Quem somos</h2>
-      <p className="m-0">[NOME DO APP] é um diário pessoal. Responsável: [NOME/EMPRESA]. Contato: [CONTATO].</p>
-      <h2>2. Que dados o app guarda</h2>
-      <p className="m-0">Tudo o que você digita (substâncias, doses, horários, frascos, peso, medidas, observações) e as fotos que você adiciona. São dados de saúde, considerados sensíveis pela LGPD.</p>
-      <h2>3. Onde ficam</h2>
-      <p className="m-0">Só neste aparelho, no armazenamento do navegador. Esta versão não tem servidor, conta ou login: nada é enviado para nós nem para terceiros. Não usamos anúncios nem rastreamento.</p>
-      <h2>4. Backup</h2>
-      <p className="m-0">Ao exportar, o app gera um arquivo com seus dados e fotos. Você decide onde guardar. Quem tiver o arquivo consegue ver o conteúdo.</p>
-      <h2>5. Avisos e agenda</h2>
-      <p className="m-0">As notificações são criadas pelo próprio aparelho, com texto genérico. O arquivo de agenda usa só o título “Lembrete”.</p>
-      <h2>6. Seus direitos</h2>
-      <p className="m-0">Você pode ver, exportar e apagar tudo a qualquer momento em Configurações → Apagar todos os dados.</p>
+      <h2>1. Quem é o responsável</h2>
+      <p className="m-0">O Peptide Tracker (nome provisório) é oferecido por [NOME DO RESPONSÁVEL]. Contato para qualquer assunto de privacidade: [E-MAIL DE CONTATO].</p>
+      <h2>2. Resumo</h2>
+      <p className="m-0">Nada do que você registra sai do seu aparelho. O app não tem conta, login nem servidor próprio, e não tem anúncios, ferramentas de análise de uso nem rastreamento.</p>
+      <h2>3. Que dados o app guarda</h2>
+      <p className="m-0">Só o que você mesmo digita ou adiciona:</p>
+      <ul>
+        <li>substâncias, doses, horários, protocolos e registros de dose;</li>
+        <li>frascos, reconstituição, validade e custo;</li>
+        <li>peso, medidas, observações e fotos;</li>
+        <li>configurações do app e a data e a versão do seu aceite destes textos.</li>
+      </ul>
+      <p className="m-0">Dados sobre saúde são dados pessoais sensíveis pela Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018, art. 5º, II).</p>
+      <h2>4. Onde ficam e quem tem acesso</h2>
+      <p className="m-0">No armazenamento do navegador deste aparelho. O responsável pelo app não recebe, não guarda e não tem acesso a esses dados. Quem tiver acesso ao seu aparelho desbloqueado consegue vê-los: proteja o aparelho com senha ou biometria.</p>
+      <h2>5. Hospedagem do site (GitHub Pages)</h2>
+      <p className="m-0">Os arquivos do app (código, imagens e fontes) ficam no GitHub Pages, serviço do GitHub, Inc., com servidores nos Estados Unidos. Ao abrir ou atualizar o app, o navegador baixa esses arquivos de lá. Como acontece com qualquer site, o GitHub pode registrar dados técnicos dessa conexão, como endereço IP, tipo de navegador, data e hora, conforme a política de privacidade do próprio GitHub. Esses pedidos levam só o endereço do site, nunca o que você registra no app. Depois de aberto uma vez, o app funciona sem internet.</p>
+      <h2>6. Serviços de terceiros</h2>
+      <p className="m-0">O app não carrega fontes, scripts, anúncios ou ferramentas de análise de outras empresas. As fontes vêm junto com o próprio app.</p>
+      <h2>7. Avisos e agenda</h2>
+      <p className="m-0">As notificações são criadas pelo próprio aparelho, com texto genérico, sem nome de substância nem dose. Não há servidor de avisos. O arquivo de agenda (.ics) é gerado no aparelho, com o título genérico “Lembrete”. Se você importar esse arquivo numa agenda on-line, passam a valer as regras de privacidade dessa agenda.</p>
+      <h2>8. Backup</h2>
+      <p className="m-0">O backup é um arquivo gerado no aparelho com seus dados e, se você escolher, suas fotos. O arquivo não tem senha: quem tiver o arquivo consegue ver o conteúdo. Você decide onde guardar e com quem compartilhar. Ao enviar o arquivo por WhatsApp, e-mail ou serviço de nuvem, valem as regras de privacidade desses serviços. Ao restaurar, o arquivo é lido no próprio aparelho, sem envio para lugar nenhum.</p>
+      <h2>9. Seus direitos (LGPD)</h2>
+      <p className="m-0">Como os dados ficam só com você, você mesmo pode, a qualquer momento e direto no app, ver, corrigir, exportar (backup) e apagar tudo. Dúvidas ou pedidos: [E-MAIL DE CONTATO].</p>
+      <h2>10. Como apagar tudo</h2>
+      <p className="m-0">Em Configurações → Apagar todos os dados. Isso apaga deste aparelho, sem volta, todos os registros, fotos e o seu aceite. Limpar os dados do site no navegador ou remover o app da tela inicial também pode apagar tudo. Cópias de backup que você enviou para outros lugares precisam ser apagadas por você nesses lugares.</p>
+      <h2>11. Menores de idade</h2>
+      <p className="m-0">O app não é destinado a menores de 18 anos.</p>
+      <h2>12. Mudanças nesta política</h2>
+      <p className="m-0">Cada nova versão recebe um número e uma data. Quando esta política ou os Termos de uso mudarem, o app pede um novo aceite antes de continuar.</p>
     </TextoLegal>
   )
 }
@@ -521,18 +540,41 @@ export function Privacidade() {
 export function Termos() {
   return (
     <TextoLegal titulo="Termos de uso">
-      <h2>1. Para que serve</h2>
-      <p className="m-0">O app é um registro pessoal do que você decide usar. Não faz diagnóstico, não prescreve e não substitui orientação de profissional de saúde.</p>
-      <h2>2. Idade</h2>
-      <p className="m-0">Uso permitido apenas para maiores de 18 anos.</p>
-      <h2>3. Suas informações</h2>
-      <p className="m-0">Substâncias, doses e datas são informadas por você. As contas (concentração, unidades na seringa, saldo) só convertem os números que você digitou. Confira sempre.</p>
-      <h2>4. O que o app não faz</h2>
-      <p className="m-0">Não recomenda substâncias, doses ou protocolos, não vende produtos e não indica fornecedores. A lista de nomes é só para facilitar a digitação.</p>
-      <h2>5. Dados e backup</h2>
-      <p className="m-0">Os dados ficam no seu aparelho. Se o app for apagado ou o navegador limpar os dados sem um backup, eles não voltam.</p>
-      <h2>6. Avisos de dose</h2>
-      <p className="m-0">Nesta versão, as notificações dependem do app aberto ou aberto há pouco. Não garantimos o aviso com o app fechado; use também a agenda do celular.</p>
+      <h2>1. Quem oferece e o aceite</h2>
+      <p className="m-0">O Peptide Tracker (nome provisório) é oferecido por [NOME DO RESPONSÁVEL]. Contato: [E-MAIL DE CONTATO]. Ao marcar as caixas e tocar em Começar, você declara que leu e aceita estes Termos e a Política de Privacidade. Se não concordar, não utilize o app.</p>
+      <h2>2. Só para maiores de 18 anos</h2>
+      <p className="m-0">O app é só para maiores de 18 anos. O app não pede documento nem data de nascimento: a declaração de idade é sua e é de sua responsabilidade.</p>
+      <h2>3. O que o app é e o que não é</h2>
+      <p className="m-0">O app é apenas um registro pessoal (um diário) das informações que você mesmo digita. Ele não recomenda, não indica, não prescreve, não diagnostica e não trata nada, e não substitui médico, farmacêutico ou outro profissional de saúde. Não é um dispositivo médico. A lista de nomes de substâncias existe só para facilitar a digitação e não é indicação de nada. O app não vende produtos, não indica fornecedores e não tem anúncios.</p>
+      <h2>4. Suas decisões são suas</h2>
+      <p className="m-0">Todas as substâncias, doses, frequências, horários e demais decisões registradas são escolhidas por você, por sua conta e risco, e são de sua exclusiva responsabilidade. Antes de qualquer decisão sobre a sua saúde, procure um profissional de saúde habilitado.</p>
+      <h2>5. Legalidade e procedência</h2>
+      <p className="m-0">O app não verifica a legalidade, o registro sanitário, a procedência, a qualidade nem a segurança de nenhuma substância. Cabe a você cumprir a legislação brasileira e as normas da Anvisa, inclusive sobre compra, posse e utilização de qualquer produto.</p>
+      <h2>6. Contas são para conferência</h2>
+      <p className="m-0">As contas do app (concentração, reconstituição, unidades na seringa, volume, saldo e custo) só convertem os números que você digitou. Um número digitado errado gera um resultado errado. Os resultados são ferramentas de conferência: confira cada um por conta própria antes de agir com base nele.</p>
+      <h2>7. Avisos e lembretes podem falhar</h2>
+      <p className="m-0">Notificações, avisos dentro do app e eventos de agenda dependem do aparelho, do sistema, do navegador, das permissões e da economia de bateria. Eles podem atrasar, não aparecer ou falhar, principalmente com o app fechado. Não dependa só deles.</p>
+      <h2>8. Seus dados e o backup</h2>
+      <p className="m-0">Os dados ficam só no seu aparelho, e o responsável pelo app não tem cópia deles. Cuidar deles é sua responsabilidade: perda, roubo, troca ou defeito do aparelho, limpeza dos dados do navegador, remoção do app ou apagamento automático pelo sistema podem apagar tudo. Faça backups com frequência e guarde o arquivo em lugar seguro.</p>
+      <h2>9. Sem garantia</h2>
+      <p className="m-0">O app é gratuito e é fornecido “no estado em que se encontra” e “conforme disponível”, sem garantia de que funcione sem erros ou sem interrupções, ou de que sirva para uma finalidade específica. Ele pode ser alterado, suspenso ou encerrado a qualquer momento.</p>
+      <h2>10. Limitação de responsabilidade</h2>
+      <p className="m-0">Na máxima extensão permitida pela lei brasileira, incluindo o Código de Defesa do Consumidor e o Código Civil, o responsável pelo app não responde por danos decorrentes de:</p>
+      <ul>
+        <li>decisões sobre substâncias, doses, horários ou protocolos;</li>
+        <li>a utilização de qualquer substância;</li>
+        <li>informações digitadas erradas ou resultados de contas não conferidos;</li>
+        <li>avisos ou lembretes que não aparecerem;</li>
+        <li>perda de dados no aparelho;</li>
+        <li>utilização por menores de 18 anos ou em desacordo com estes Termos.</li>
+      </ul>
+      <p className="m-0">Nada nestes Termos afasta direitos que a lei garante e que não podem ser excluídos por contrato.</p>
+      <h2>11. Utilização correta</h2>
+      <p className="m-0">Você se compromete a utilizar o app só para o seu registro pessoal e dentro da lei.</p>
+      <h2>12. Mudanças nestes Termos</h2>
+      <p className="m-0">Estes Termos podem mudar. Cada nova versão recebe um número e uma data, e o app pede um novo aceite antes de continuar. Sem o aceite da versão em vigor, o app não abre.</p>
+      <h2>13. Lei e foro</h2>
+      <p className="m-0">Estes Termos seguem a lei brasileira. Fica eleito o foro do domicílio do usuário, conforme o Código de Defesa do Consumidor.</p>
     </TextoLegal>
   )
 }

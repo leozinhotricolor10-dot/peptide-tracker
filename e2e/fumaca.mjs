@@ -176,9 +176,12 @@ await passo('abre na subpasta e cai nas boas-vindas (boas-vindas e aviso 18+ na 
   await capturar('boas-vindas-390')
 })
 await passo('recusar o aviso 18+ leva à saída sem gravar nada', async () => {
-  igual(await B('Começar').isDisabled(), true, 'botão Começar inativo sem as duas caixas')
-  igual(await B('Pular, ver o app primeiro').isDisabled(), true, 'Pular inativo sem as duas caixas')
-  await page.getByLabel('Tenho 18 anos ou mais').check() // marcar só uma não grava nada
+  igual(await page.getByRole('button', { name: /Pular/ }).count(), 0, 'não existe botão de pular o aceite')
+  igual(await B('Começar').isDisabled(), true, 'botão Começar inativo sem as caixas')
+  await page.getByLabel('Tenho 18 anos ou mais').check()
+  await page.getByLabel('Entendi que o app é só um registro pessoal').check() // duas de três ainda não liberam nada
+  igual(await B('Começar').isDisabled(), true, 'Começar inativo sem aceitar os Termos')
+  igual(await B('Já uso: restaurar backup').isDisabled(), true, 'restaurar inativo sem as três caixas')
   await L('Não aceito').click()
   await page.getByRole('heading', { name: 'Tudo bem', level: 1 }).waitFor() // espera a troca de tela (antes lia o título cedo demais)
   await conferirTela('saída do 18+ (390)')
@@ -187,19 +190,34 @@ await passo('recusar o aviso 18+ leva à saída sem gravar nada', async () => {
   const b = await tudoNoBanco()
   const gravado = Object.entries(b).filter(([, v]) => v.length).map(([k]) => k)
   igual(gravado.join(','), '', 'nenhuma tabela com dado depois de recusar')
-  await page.goto(BASE + '#/hoje')
-  await page.waitForURL(/#\/boas-vindas$/)
+  // nenhum endereço entra sem aceite: abas, telas internas, restaurar, o link da notificação (#/hoje) e a raiz
+  for (const rota of ['#/hoje', '#/protocolos', '#/estoque', '#/peso', '#/ajustes', '#/ajustes/backup', '#/restaurar', '#/novo', '#/sobre', '#/instalar', '#/', '']) {
+    await page.goto(BASE + rota)
+    await page.waitForURL(/#\/boas-vindas$/)
+  }
   await page.goto(BASE + '#/aviso') // endereço antigo do aviso
   await page.waitForURL(/#\/boas-vindas$/)
+  // Termos e Privacidade abrem antes do aceite (é preciso ler antes de aceitar), com versão e marcadores
+  for (const [link, titulo] of [['Termos de uso', 'Termos de uso'], ['Privacidade', 'Política de privacidade']]) {
+    await L(link).click()
+    await page.getByRole('heading', { name: titulo, level: 1 }).waitFor()
+    await page.getByText('Versão 2 · em vigor desde').waitFor()
+    await page.getByText('[NOME DO RESPONSÁVEL]', { exact: false }).first().waitFor()
+    await conferirTela(titulo)
+    await page.goBack()
+    await page.waitForURL(/#\/boas-vindas$/)
+  }
+  igual(Object.values(await tudoNoBanco()).some((v) => v.length), false, 'ainda nada gravado')
 })
 await passo('aceitar e criar o 1º protocolo em 2 passos (dose 1.000 é recusada, 250 mcg aceita); salvo, vai para a Hoje', async () => {
   await page.getByLabel('Tenho 18 anos ou mais').check()
   await page.getByLabel('Entendi que o app é só um registro pessoal').check()
+  await page.getByLabel('Li e aceito os Termos de uso e a Política de Privacidade').check()
   await B('Começar').click()
   await page.waitForURL(/#\/novo\/substancia$/)
   await page.getByText('Passo 1 de 2').waitFor()
   const aceite = (await tudoNoBanco()).config.find((c) => c.chave === 'aceite')?.valor
-  igual(aceite?.versao, '1', 'aceite gravado com a versão do aviso')
+  igual(aceite?.versao, '2', 'aceite gravado com a versão dos termos')
   if (!aceite || Number.isNaN(new Date(aceite.em).getTime())) throw new Error('aceite sem data')
   await page.getByPlaceholder('Buscar ou digitar o nome').fill('bpc')
   await page.getByRole('option', { name: /BPC-157/ }).first().click()
@@ -1126,7 +1144,7 @@ await passo('abertura: frasco e nome aparecem (cabem em 360 px), tudo some sozin
   igual(await r.p.locator('#abertura').isVisible(), false, 'com reduzir movimento a abertura não aparece')
   await r.ctx.close()
 })
-await passo('primeiro acesso mínimo (360 × 640): Boas-vindas+18+ → O quê e quanto → Quando → Hoje = 3 telas e 6 toques, unidade já marcada', async () => {
+await passo('primeiro acesso mínimo (360 × 640): Boas-vindas+18+ → O quê e quanto → Quando → Hoje = 3 telas e 7 toques, unidade já marcada', async () => {
   const { ctx, p } = await aparelhoNovo(360, 640)
   let toques = 0
   const toque = async (loc) => { toques++; await loc.click() }
@@ -1144,6 +1162,7 @@ await passo('primeiro acesso mínimo (360 × 640): Boas-vindas+18+ → O quê e 
   await tela('boas-vindas 360')
   await toque(p.getByLabel('Tenho 18 anos ou mais'))
   await toque(p.getByLabel('Entendi que o app é só um registro pessoal'))
+  await toque(p.getByLabel('Li e aceito os Termos de uso e a Política de Privacidade'))
   await toque(p.getByRole('button', { name: 'Começar', exact: true }))
   await p.waitForURL(/#\/novo\/substancia$/)
   await tela('passo 1 busca 360')
@@ -1164,7 +1183,7 @@ await passo('primeiro acesso mínimo (360 × 640): Boas-vindas+18+ → O quê e 
   await conferirContraste('pedido de avisos 360', p, '[role=alertdialog]')
   igual(telas.length, 3, `telas antes da Hoje (${telas.join(' → ')})`)
   igual(telas.join(' → '), 'Seu diário de protocolos → O quê e quanto → Quando', 'caminho')
-  if (toques > 6) throw new Error(`${toques} toques`)
+  if (toques > 7) throw new Error(`${toques} toques`)
   const b = await tudoNoBanco(p)
   igual(b.protocolos.length, 1, 'protocolo salvo')
   igual(b.itens[0].doseUnidade, 'mg', 'unidade salva')
@@ -1174,17 +1193,19 @@ await passo('primeiro acesso mínimo (360 × 640): Boas-vindas+18+ → O quê e 
   await ctx.close()
 })
 
-await passo('"Pular, ver o app primeiro" (boas-vindas e passo 1) leva à Hoje vazia; com permissão, "Sim" ativa os avisos', async () => {
+await passo('restaurar só depois das 3 caixas; "Pular, ver o app primeiro" só existe no passo 1 (já aceito) e leva à Hoje vazia; com permissão, "Sim" ativa os avisos', async () => {
   const { ctx, p } = await aparelhoNovo(390, 844, { permissions: ['notifications'] })
   await p.goto(BASE)
   await p.waitForURL(/#\/boas-vindas$/)
+  const restaurar = p.getByRole('button', { name: 'Já uso: restaurar backup', exact: true })
   await p.getByLabel('Tenho 18 anos ou mais').check()
   await p.getByLabel('Entendi que o app é só um registro pessoal').check()
-  await p.getByRole('button', { name: 'Pular, ver o app primeiro', exact: true }).click()
-  await p.waitForURL(/#\/hoje$/)
-  await p.getByRole('heading', { name: 'Nada para hoje ainda' }).waitFor()
-  igual((await tudoNoBanco(p)).config.find((c) => c.chave === 'aceite')?.valor?.versao, '1', 'Pular também grava o aceite')
-  // Pular no passo 1 do primeiro acesso
+  igual(await restaurar.isDisabled(), true, 'restaurar inativo sem aceitar os Termos')
+  await p.getByLabel('Li e aceito os Termos de uso e a Política de Privacidade').check()
+  await restaurar.click()
+  await p.waitForURL(/#\/restaurar$/)
+  igual((await tudoNoBanco(p)).config.find((c) => c.chave === 'aceite')?.valor?.versao, '2', 'restaurar só depois de gravar o aceite')
+  // Pular no passo 1 do primeiro acesso (depois do aceite)
   await p.goto(BASE + '#/novo?saida=/hoje')
   await p.waitForURL(/#\/novo\/substancia$/)
   await p.getByRole('button', { name: 'Pular, ver o app primeiro', exact: true }).click()
@@ -1214,6 +1235,7 @@ await passo('convite para instalar: aparece na Hoje depois do 1º registro de do
   await p.goto(BASE)
   await p.getByLabel('Tenho 18 anos ou mais').check()
   await p.getByLabel('Entendi que o app é só um registro pessoal').check()
+  await p.getByLabel('Li e aceito os Termos de uso e a Política de Privacidade').check()
   await p.getByRole('button', { name: 'Começar', exact: true }).click()
   await p.getByPlaceholder('Buscar ou digitar o nome').fill('bpc')
   await p.getByRole('option', { name: /BPC-157/ }).first().click()
@@ -1247,7 +1269,7 @@ await passo('convite para instalar: aparece na Hoje depois do 1º registro de do
   await ctx.close()
 })
 
-await passo('usuário antigo (aceite e primeiro acesso da versão anterior): não revê o primeiro acesso, nem o pedido de avisos, nem o convite', async () => {
+await passo('usuário antigo (aceite da versão 1 dos termos): volta às boas-vindas em qualquer endereço; aceitando a versão 2 vai direto à Hoje, sem primeiro acesso, pedido de avisos nem convite', async () => {
   const { ctx, p } = await aparelhoNovo(390, 844)
   await p.goto(BASE)
   await p.waitForURL(/#\/boas-vindas$/)
@@ -1264,7 +1286,19 @@ await passo('usuário antigo (aceite e primeiro acesso da versão anterior): nã
     })
     db.close()
   })
-  for (const rota of ['', '#/', '#/instalar?primeiro=1', '#/lembrar']) {
+  for (const rota of ['', '#/', '#/hoje', '#/instalar?primeiro=1', '#/lembrar', '#/restaurar']) {
+    await p.goto(BASE + rota)
+    await p.waitForURL(/#\/boas-vindas$/)
+  }
+  await p.getByLabel('Tenho 18 anos ou mais').check()
+  await p.getByLabel('Entendi que o app é só um registro pessoal').check()
+  await p.getByLabel('Li e aceito os Termos de uso e a Política de Privacidade').check()
+  await p.getByRole('button', { name: 'Começar', exact: true }).click()
+  await p.waitForURL(/#\/hoje$/) // já usava: não cai no cadastro do 1º protocolo
+  const novo = (await tudoNoBanco(p)).config.find((c) => c.chave === 'aceite')?.valor
+  igual(novo?.versao, '2', 'aceite novo gravado com a versão 2')
+  if (novo?.em === '2026-11-01T12:00:00.000Z') throw new Error('data do aceite não mudou')
+  for (const rota of ['', '#/instalar?primeiro=1', '#/lembrar']) {
     await p.goto(BASE + rota)
     await p.waitForTimeout(300)
     if (/boas-vindas|lembrar/.test(p.url())) throw new Error(`usuário antigo viu o primeiro acesso em ${rota || 'raiz'}: ${p.url()}`)
@@ -1286,7 +1320,6 @@ await passo('usuário antigo (aceite e primeiro acesso da versão anterior): nã
   await p.waitForTimeout(500)
   igual(await p.getByRole('alertdialog', { name: PEDIDO_AVISOS }).count(), 0, 'sem pedido de avisos')
   igual(await p.locator('[data-convite-instalar]').count(), 0, 'sem convite para instalar')
-  igual((await tudoNoBanco(p)).config.find((c) => c.chave === 'aceite')?.valor?.em, '2026-11-01T12:00:00.000Z', 'aceite anterior mantido')
   await ctx.close()
 })
 // ---------- tema único: claro (fundo cinza-azulado, cartões brancos, acento azul) ----------

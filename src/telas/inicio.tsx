@@ -1,7 +1,7 @@
 // T01 Boas-vindas com o aviso 18+, E02 Saída, T03 Instalar, M04 pedido de avisos (depois do 1º protocolo),
 // N04 convite para instalar (depois do 1º registro), M05 pré-permissão, E01 bloqueado.
 import { useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { repo, useConfig } from '../dados/index.ts'
 import { Dialogo, Nota, Tela } from '../ui/base.tsx'
 import { useVoltar } from '../ui/navegar.ts'
@@ -12,26 +12,31 @@ import { useToast } from '../ui/toast.tsx'
 import { temAcesso } from '../plano.ts'
 import { hojeStr } from '../dominio/datas.ts'
 
-export const VERSAO_AVISO = '1'
+/** Versão dos Termos de uso e da Política de Privacidade. Mudou: todo mundo aceita de novo. */
+export const VERSAO_AVISO = '2'
+export const VIGENCIA_TERMOS = '07/12/2026'
+
+/** Só o aceite da versão atual libera o app (aceite antigo ou ausente volta às boas-vindas). */
+export const aceiteValido = (a: { versao: string } | undefined) => a?.versao === VERSAO_AVISO
 
 /**
- * T01 Boas-vindas + aviso 18+ numa tela só: o que o app é, o aceite (2 caixas; grava data e versão)
- * e "Começar" (vai direto ao 1º passo do protocolo). "Pular, ver o app primeiro" aceita e vai para a
- * Hoje vazia. "Não aceito" vai para a saída sem gravar nada.
+ * T01 Boas-vindas + aviso 18+ numa tela só: o que o app é, o aceite (3 caixas; grava data e versão)
+ * e "Começar". Sem as 3 caixas nada entra, nem o restaurar backup. "Não aceito" vai para a saída sem gravar nada.
  */
 export function BoasVindas() {
   const nav = useNavigate()
-  const [params] = useSearchParams()
   const [maior, setMaior] = useState(false)
   const [entendi, setEntendi] = useState(false)
+  const [termos, setTermos] = useState(false)
   const [gravando, setGravando] = useState(false)
-  const pode = maior && entendi && !gravando
-  const aceitar = async (paraHoje: boolean) => {
+  const marcou = maior && entendi && termos
+  const pode = marcou && !gravando
+  const aceitar = async (destino?: string) => {
     setGravando(true)
+    const antes = await repo.getConfig('aceite') // aceite de versão anterior: quem já usava volta para a Hoje
     await repo.setConfig('aceite', { versao: VERSAO_AVISO, em: new Date().toISOString() })
     if (!(await repo.getConfig('primeiroUso'))) await repo.setConfig('primeiroUso', hojeStr())
-    // depois de restaurar um backup (depois=hoje) os protocolos já existem: vai direto para a Hoje
-    nav(paraHoje || params.get('depois') === 'hoje' ? '/hoje' : '/novo?saida=/hoje', { replace: true })
+    nav(destino ?? (antes ? '/hoje' : '/novo?saida=/hoje'), { replace: true })
   }
   return (
     <Tela className="min-h-dvh">
@@ -56,23 +61,23 @@ export function BoasVindas() {
         {[
           { v: maior, s: setMaior, t: 'Tenho 18 anos ou mais' },
           { v: entendi, s: setEntendi, t: 'Entendi que o app é só um registro pessoal' },
+          { v: termos, s: setTermos, t: 'Li e aceito os Termos de uso e a Política de Privacidade' },
         ].map((c) => (
-          <label key={c.t} className="card flex min-h-14 items-center gap-3 px-4 text-base font-medium">
+          <label key={c.t} className="card flex min-h-14 items-center gap-3 px-4 py-2 text-base font-medium">
             <input type="checkbox" checked={c.v} onChange={(e) => c.s(e.target.checked)} className="h-6 w-6 shrink-0" />
             {c.t}
           </label>
         ))}
       </div>
       <div className="mt-auto flex flex-col gap-2">
-        <button type="button" className="btn-primario" disabled={!pode} onClick={() => void aceitar(false)}>Começar</button>
-        {!(maior && entendi) && <span className="text-center text-sm text-fraco">Marque as duas opções</span>}
-        <button type="button" className="btn-texto" disabled={!pode} onClick={() => void aceitar(true)}>Pular, ver o app primeiro</button>
+        <button type="button" className="btn-primario" disabled={!pode} onClick={() => void aceitar()}>Começar</button>
+        {!marcou && <span className="text-center text-sm text-fraco">Marque as três opções</span>}
+        <button type="button" className="btn-texto text-sm" disabled={!pode} onClick={() => void aceitar('/restaurar')}>Já uso: restaurar backup</button>
         <div className="flex flex-wrap justify-center gap-x-5">
-          <Link to="/privacidade" className="link text-sm">Privacidade</Link>
           <Link to="/termos" className="link text-sm">Termos de uso</Link>
+          <Link to="/privacidade" className="link text-sm">Privacidade</Link>
           <Link to="/saida" replace className="link text-sm text-suave">Não aceito</Link>
         </div>
-        <Link to="/restaurar" className="btn-texto text-sm text-suave">Já uso: restaurar backup</Link>
       </div>
     </Tela>
   )

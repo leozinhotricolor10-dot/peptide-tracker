@@ -7,13 +7,14 @@ import { Carregando, Dialogo } from './ui/base.tsx'
 import { IcoAlerta, IcoEstoque, IcoHoje, IcoNuvemOff, IcoPeso, IcoProtocolos } from './ui/icones.tsx'
 import { ToastProvider, useToast } from './ui/toast.tsx'
 import { DoseUIProvider } from './telas/dose.tsx'
-import { PedidoAvisos } from './telas/inicio.tsx'
+import { PedidoAvisos, aceiteValido } from './telas/inicio.tsx'
 import { EVENTO_HORA_DOSE, iniciarAgendador } from './sistema/avisos.ts'
 import type { Slot } from './dominio/agenda.ts'
 import { nomeSubstancia } from './dominio/nomes.ts'
 
 /** Rotas que funcionam sem aceite do aviso. */
-const PUBLICAS = ['/boas-vindas', '/aviso', '/saida', '/restaurar', '/privacidade', '/termos']
+// /restaurar fica de fora: restaurar só depois do aceite (o backup nunca traz o aceite).
+const PUBLICAS = ['/boas-vindas', '/aviso', '/saida', '/privacidade', '/termos']
 const ABAS = ['/hoje', '/protocolos', '/peso', '/estoque']
 
 export interface AtualizacaoSW {
@@ -163,19 +164,20 @@ function Marca() {
 
 export function Raiz() {
   const aceite = useConfig('aceite')
+  const ok = aceiteValido(aceite.valor)
   const loc = useLocation()
   useEffect(() => {
-    if (aceite.valor) {
+    if (ok) {
       void repo.normalizarPausas()
       iniciarAgendador()
     }
-  }, [aceite.valor])
+  }, [ok])
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [loc.pathname])
   if (!aceite.carregado) return <Carregando />
   const publica = PUBLICAS.some((p) => loc.pathname.startsWith(p))
-  if (!aceite.valor && !publica) return <Navigate to="/boas-vindas" replace />
+  if (!ok && !publica) return <Navigate to="/boas-vindas" replace />
   const comAbas = ABAS.includes(loc.pathname)
   return (
     <ToastProvider alto={comAbas}>
@@ -188,18 +190,18 @@ export function Raiz() {
         {comAbas && <Abas />}
         <EspacoCheio />
         <AvisoNoApp />
-        {aceite.valor && <PedidoAvisos />}
+        {ok && <PedidoAvisos />}
         <FalhaSilenciosa />
       </DoseUIProvider>
     </ToastProvider>
   )
 }
 
-/** '/' decide para onde ir: sem aceite, boas-vindas; com aceite (inclusive o da versão anterior), Hoje. */
+/** '/' decide para onde ir: sem o aceite da versão atual dos termos, boas-vindas; com ele, Hoje. */
 export function Inicio() {
   const aceite = useConfig('aceite')
   if (!aceite.carregado) return <Carregando />
-  return <Navigate to={aceite.valor ? '/hoje' : '/boas-vindas'} replace />
+  return <Navigate to={aceiteValido(aceite.valor) ? '/hoje' : '/boas-vindas'} replace />
 }
 
 /** Tela de erro (no lugar de uma tela branca) quando algo quebra, ex.: armazenamento do navegador bloqueado. */

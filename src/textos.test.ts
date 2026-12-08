@@ -29,8 +29,7 @@ export const EXCECOES = [
   'Use vírgula para decimais', // formato de número
   'use um backup sem fotos', // espaço cheio ao restaurar
   'O que você vai usar?', // pergunta do passo da substância (o que a pessoa já decidiu)
-  'o que você decide usar', // aviso legal: o app só registra
-  'o que você já decidiu usar', // idem
+  'o que você já decidiu usar', // aviso legal: o app só registra
 ]
 
 function arquivos(dir: string): string[] {
