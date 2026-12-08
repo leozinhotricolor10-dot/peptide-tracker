@@ -23,11 +23,14 @@ export const aceiteValido = (a: { versao: string } | undefined) => a?.versao ===
  * T01 Boas-vindas + aviso 18+ numa tela só: o que o app é, o aceite (3 caixas; grava data e versão)
  * e "Começar". Sem as 3 caixas nada entra, nem o restaurar backup. "Não aceito" vai para a saída sem gravar nada.
  */
+// caixas marcadas sobrevivem à ida aos Termos/Privacidade e volta (a tela desmonta); recarregar zera
+const marcadas = { maior: false, entendi: false, termos: false }
+
 export function BoasVindas() {
   const nav = useNavigate()
-  const [maior, setMaior] = useState(false)
-  const [entendi, setEntendi] = useState(false)
-  const [termos, setTermos] = useState(false)
+  const [maior, setMaior] = useState(marcadas.maior)
+  const [entendi, setEntendi] = useState(marcadas.entendi)
+  const [termos, setTermos] = useState(marcadas.termos)
   const [gravando, setGravando] = useState(false)
   const marcou = maior && entendi && termos
   const pode = marcou && !gravando
@@ -59,9 +62,9 @@ export function BoasVindas() {
       </section>
       <div className="flex flex-col gap-2">
         {[
-          { v: maior, s: setMaior, t: 'Tenho 18 anos ou mais' },
-          { v: entendi, s: setEntendi, t: 'Entendi que o app é só um registro pessoal' },
-          { v: termos, s: setTermos, t: 'Li e aceito os Termos de uso e a Política de Privacidade' },
+          { v: maior, s: (b: boolean) => setMaior((marcadas.maior = b)), t: 'Tenho 18 anos ou mais' },
+          { v: entendi, s: (b: boolean) => setEntendi((marcadas.entendi = b)), t: 'Entendi que o app é só um registro pessoal' },
+          { v: termos, s: (b: boolean) => setTermos((marcadas.termos = b)), t: 'Li e aceito os Termos de uso e a Política de Privacidade' },
         ].map((c) => (
           <label key={c.t} className="card flex min-h-14 items-center gap-3 px-4 py-2 text-base font-medium">
             <input type="checkbox" checked={c.v} onChange={(e) => c.s(e.target.checked)} className="h-6 w-6 shrink-0" />

@@ -11,8 +11,23 @@ const { url: BASE, fechar } = await servir(4199)
 // Fuso do navegador do teste. Perto da meia-noite a dose das 00:00 ainda não está atrasada: use outro fuso (ex.: E2E_FUSO=America/Noronha).
 const FUSO = process.env.E2E_FUSO ?? 'America/Sao_Paulo'
 const navegador = await chromium.launch({ channel: process.env.E2E_CANAL ?? 'chrome', headless: true })
+/**
+ * Endereço digitado (goto) ou voltar/avançar no meio da animação de troca de tela: o react-router aplica a
+ * tela antiga por cima da nova (endereço novo, tela velha) e o passo trava. Gente não faz isso em 0,3 s, o
+ * teste fazia. Antes de navegar, espera a troca em andamento terminar (sem View Transition ativa).
+ */
+function esperaTrocaDeTela(p) {
+  for (const m of ['goto', 'goBack', 'goForward']) {
+    const original = p[m].bind(p)
+    p[m] = async (...args) => {
+      await p.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(!document.activeViewTransition)))), null, { polling: 50 })
+      return original(...args)
+    }
+  }
+  return p
+}
 const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-BR', timezoneId: FUSO })
-let page = await contexto.newPage()
+let page = esperaTrocaDeTela(await contexto.newPage())
 const problemas = []
 page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problemas.push(`console ${m.type()}: ${m.text()}`))
 page.on('pageerror', (e) => problemas.push(`erro na página: ${e.message}`))
@@ -207,6 +222,13 @@ await passo('recusar o aviso 18+ leva à saída sem gravar nada', async () => {
     await page.goBack()
     await page.waitForURL(/#\/boas-vindas$/)
   }
+  // caixa marcada continua marcada depois de ler os Termos e voltar
+  await page.getByLabel('Tenho 18 anos ou mais').check()
+  await L('Termos de uso').click()
+  await page.getByRole('heading', { name: 'Termos de uso', level: 1 }).waitFor()
+  await page.goBack()
+  await page.waitForURL(/#\/boas-vindas$/)
+  igual(await page.getByLabel('Tenho 18 anos ou mais').isChecked(), true, 'caixa 18+ continua marcada ao voltar dos Termos')
   igual(Object.values(await tudoNoBanco()).some((v) => v.length), false, 'ainda nada gravado')
 })
 await passo('aceitar e criar o 1º protocolo em 2 passos (dose 1.000 é recusada, 250 mcg aceita); salvo, vai para a Hoje', async () => {
@@ -1115,7 +1137,7 @@ await passo('editar protocolo sem campos avançados: as mesmas 2 telas, "Mais op
 /** Abre um aparelho novo (perfil limpo) no tamanho pedido, com a mesma checagem de console. */
 async function aparelhoNovo(largura, altura, extra = {}) {
   const ctx = await navegador.newContext({ viewport: { width: largura, height: altura }, locale: 'pt-BR', timezoneId: FUSO, ...extra })
-  const p = await ctx.newPage()
+  const p = esperaTrocaDeTela(await ctx.newPage())
   p.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problemas.push(`console ${m.type()}: ${m.text()}`))
   p.on('pageerror', (e) => problemas.push(`erro na página: ${e.message}`))
   return { ctx, p }
