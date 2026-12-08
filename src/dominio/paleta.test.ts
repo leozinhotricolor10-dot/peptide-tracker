@@ -71,7 +71,7 @@ describe('carregamento sem piscar (index.html, manifesto, 404)', () => {
     expect(VITE).toContain(`theme_color: '${COR_BARRA}'`)
   })
 
-  it('ícone: gota branca sobre o azul do acento (favicon.svg, gerado por tools/gerar-icones.mjs)', () => {
+  it('ícone: frasco branco sobre o azul do acento (favicon.svg, gerado por tools/gerar-icones.mjs)', () => {
     const svg = readFileSync(join(raiz, 'public', 'favicon.svg'), 'utf8').toLowerCase()
     expect(svg).toContain(`fill="${PALETA.acento}"`)
     expect(svg).toContain('fill="#ffffff"')

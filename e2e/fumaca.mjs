@@ -1109,6 +1109,23 @@ async function conferirEm(p, onde, raiz = '#root') {
   try { await conferirTela(onde, raiz) } finally { page = antes }
 }
 
+await passo('abertura: frasco e nome aparecem (cabem em 360 px), tudo some sozinho em até 3 s e o app fica utilizável; com "reduzir movimento" nem aparece', async () => {
+  const { ctx, p } = await aparelhoNovo(360, 640)
+  await p.goto(BASE)
+  igual(await p.locator('#abertura').isVisible(), true, 'abertura visível no começo')
+  igual(((await p.locator('#abertura').textContent()) ?? '').replace(/\s+/g, ' ').trim(), 'Peptide Tracker', 'nome na abertura')
+  await p.waitForTimeout(900) // movimento terminado (800 ms), ainda parado no logo completo
+  const caixas = await p.evaluate(() => [...document.querySelectorAll('#abertura svg, #abertura p')].map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]))
+  for (const [l, r] of caixas) if (l < 0 || r > 360) throw new Error(`lockup cortado em 360 px: ${l}..${r}`)
+  await p.waitForFunction(() => getComputedStyle(document.getElementById('abertura')).visibility === 'hidden', null, { timeout: 3000 })
+  igual(await p.locator('#abertura').evaluate((e) => getComputedStyle(e).pointerEvents), 'none', 'sem bloquear toque')
+  await p.getByLabel('Tenho 18 anos ou mais').check({ timeout: 1000 }) // toque normal funciona
+  await ctx.close()
+  const r = await aparelhoNovo(390, 844, { reducedMotion: 'reduce' })
+  await r.p.goto(BASE)
+  igual(await r.p.locator('#abertura').isVisible(), false, 'com reduzir movimento a abertura não aparece')
+  await r.ctx.close()
+})
 await passo('primeiro acesso mínimo (360 × 640): Boas-vindas+18+ → O quê e quanto → Quando → Hoje = 3 telas e 6 toques, unidade já marcada', async () => {
   const { ctx, p } = await aparelhoNovo(360, 640)
   let toques = 0

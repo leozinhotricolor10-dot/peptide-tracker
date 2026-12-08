@@ -354,3 +354,20 @@ Limitações desta rodada:
 - A DM Mono desenha o zero cortado por uma barra (como em relógio digital); por isso ficou só nos horários. Doses, saldo, peso e dinheiro continuam na DM Sans com números de largura fixa.
 - A seringa é sempre a de 100 unidades (1 mL), a mesma usada nas contas do app; outros tamanhos de seringa não são desenhados.
 - Não testado em aparelho real (Chrome de computador simulando celular).
+
+## Marca do app: frasco sólido
+
+O símbolo do app deixou de ser a gota e passou a ser o frasco do logo escolhido pelo dono ("3C · Sólido": frasco cheio com a janela vazada). Frasco branco sobre o azul do acento (`#0B5FCC`), ocupando cerca de 62% do lado; no ícone maskable e no apple-touch ele fica menor (80% e 90% desse tamanho), dentro da zona segura de antes.
+
+| Onde | Mudança | Conferido por |
+|---|---|---|
+| `tools/gerar-icones.mjs` | desenho da gota trocado pelo frasco; gera de novo favicon, 192, 512, maskable 512 e apple-touch 180 | `node tools/gerar-icones.mjs` + olhar o PNG 192 |
+| `public/favicon.svg` e PNGs | regerados | `dominio/paleta.test.ts` (favicon branco sobre o acento) |
+| Tela de abertura (splash) | usa os ícones do manifesto, então já mostra o frasco; não há desenho próprio | build |
+| Cabeçalho, `index.html`, página 404 | não tinham a gota (só o favicon e o texto "Peptide Tracker"); nada a trocar | busca no código |
+
+Não mudaram: os desenhos de frasco e seringa das telas vazias e a seringa da calculadora (são ilustração, não marca).
+
+Abertura: toda vez que o app abre, aparece o lockup (frasco do logo em #0B5FCC + "Peptide Tracker" em DM Sans, 32 px) sobre o fundo claro. O frasco entra pela direita (desliza 240 px) e esvazia ao mesmo tempo (a janela desce até o desenho do logo, com o menisco), e o nome é revelado no rastro dele, da direita para a esquerda. As três animações têm 100 ms de espera, 700 ms e a curva única da V09; depois ~400 ms parado e fade de 250 ms (~1,45 s). Só HTML e CSS no `index.html` (`#abertura`, fora do `#root`, `aria-hidden`): o app carrega por baixo, a tela se esconde sozinha no fim (`visibility: hidden` e `pointer-events: none`, sem JS que possa falhar) e com "reduzir movimento" nem aparece. Fonte: o `index.html` pré-carrega o mesmo arquivo local da DM Sans do app (o Vite troca o caminho pelo do build, sem baixar nada de fora, funciona offline) com `font-display: block`, então o nome não troca de fonte no meio. Conferido por e2e (nome presente, cabe em 360 px, some em até 3 s, não bloqueia toque, reduzir movimento não mostra) e `npm run cores` (usa reduzir movimento, a Hoje não muda).
+
+Marca fixa no topo (`Marca` em `src/app.tsx`): barra de 52 px mais a área segura do aparelho, `sticky` no fluxo (por isso não cobre a primeira linha nem âncoras), com o frasco do logo no azul de acento (22 px; era escuro, o dono escolheu azul) e "Peptide" (600) + "Tracker" (400, cor secundária) em 17 px, no mesmo recuo (20 px) das telas. Fundo igual ao do app; ao rolar ganha só uma linha fina embaixo (`linha`), sem sombra nem blur. Aparece só nas quatro telas com abas (Hoje, Protocolos, Peso, Estoque); telas internas (com "voltar"), boas-vindas, folhas e diálogos ficam sem ela, para não somar uma segunda linha de cabeçalho. É decorativa (frasco `aria-hidden`; o nome é só texto, sem link nem botão). Fica abaixo das abas, dos avisos (toast) e das folhas; o aviso "Sem internet" (também `sticky`) passa por cima dela. Conferido por e2e (contraste, alvos, rolagem lateral) e `npm run cores`.

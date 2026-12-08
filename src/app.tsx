@@ -139,6 +139,28 @@ function Abas() {
   )
 }
 
+/** Marca fixa no topo das telas com abas: frasco do logo (escuro, não no acento) + nome. Decorativa; ganha uma linha fina ao rolar. */
+function Marca() {
+  const [rolou, setRolou] = useState(false)
+  useEffect(() => {
+    const f = () => setRolou(window.scrollY > 0)
+    f()
+    window.addEventListener('scroll', f, { passive: true })
+    return () => window.removeEventListener('scroll', f)
+  }, [])
+  return (
+    <header data-marca className={`sticky top-0 z-10 border-b bg-fundo pt-[env(safe-area-inset-top)] ${rolou ? 'border-linha' : 'border-transparent'}`}>
+      <div className="mx-auto flex h-[52px] w-full max-w-[480px] items-center gap-2.5 px-5 text-texto">
+        <svg viewBox="12 3 24 41.5" height="22" aria-hidden="true" fill="currentColor" className="text-acento">
+          <rect x="15" y="3" width="18" height="6" rx="2" /><rect x="17" y="9" width="14" height="3.5" rx="1" />
+          <path fillRule="evenodd" d="M19.5 13.5 H28.5 V15.5 C28.5 18 36 18.5 36 22.5 V39 Q36 44.5 30.5 44.5 H17.5 Q12 44.5 12 39 V22.5 C12 18.5 19.5 18 19.5 15.5 Z M16 22 H32 V28.5 Q24 31 16 28.5 Z" />
+        </svg>
+        <p className="m-0 text-[17px] leading-none font-normal tracking-[-0.015em] whitespace-nowrap text-fraco"><b className="font-semibold text-texto">Peptide</b> Tracker</p>
+      </div>
+    </header>
+  )
+}
+
 export function Raiz() {
   const aceite = useConfig('aceite')
   const loc = useLocation()
@@ -159,6 +181,7 @@ export function Raiz() {
     <ToastProvider alto={comAbas}>
       <DoseUIProvider>
         <Faixas />
+        {comAbas && <Marca />}
         <main className={comAbas ? 'pb-[96px]' : ''}>
           <Outlet />
         </main>
