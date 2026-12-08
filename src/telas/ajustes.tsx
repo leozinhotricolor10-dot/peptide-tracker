@@ -12,7 +12,8 @@ import { estadoEfetivo, descreverFrequencia, proximosSlots } from '../dominio/ag
 import { dataBr, diaDe, diaRelativo, difDias, hojeStr, instante } from '../dominio/datas.ts'
 import { gerarIcs, TITULO_AGENDA } from '../dominio/ics.ts'
 import { nomeProtocolo, nomeSubstancia } from '../dominio/nomes.ts'
-import { Cabecalho, Carregando, Dialogo, Nota, Tela } from '../ui/base.tsx'
+import { Cabecalho, Carregando, Chips, Dialogo, Nota, Tela } from '../ui/base.tsx'
+import { erroNumero, fmtNum, lerNumero } from '../dominio/calculos.ts'
 import { useVoltar } from '../ui/navegar.ts'
 import { IcoAlerta, IcoArquivo, IcoCheck, IcoCompartilhar, IcoDownload, IcoMais, IcoSeta, IcoUpload } from '../ui/icones.tsx'
 import { useToast } from '../ui/toast.tsx'
@@ -22,7 +23,7 @@ import { avisoDeTeste, permissaoAtual, suporteAviso, temGatilhos, TEXTO_AVISO } 
 import { useInstalacao } from '../sistema/instalar.ts'
 import { AvisosBloqueados, PrePermissao, VERSAO_AVISO, VIGENCIA_TERMOS } from './inicio.tsx'
 import { rascunho } from './rascunho.ts'
-import type { Substancia } from '../dominio/tipos.ts'
+import type { Pessoa, Substancia } from '../dominio/tipos.ts'
 
 export const VERSAO_APP = '0.1.0'
 
@@ -51,6 +52,7 @@ export function Ajustes() {
   const aceite = useConfig('aceite')
   const canais = useConfig('canais')
   const inst = useInstalacao()
+  const pessoa = useConfig('pessoa')
   const hoje = hojeStr()
   const dias = ultimo.valor ? difDias(diaDe(new Date(ultimo.valor)), hoje) : null
   const minhas = base?.substancias.filter((s) => !s.arquivada).length ?? 0
@@ -60,6 +62,7 @@ export function Ajustes() {
       <Cabecalho titulo="Configurações" voltar="/hoje" />
       <Grupo titulo="Lembretes"><LinhaLink to="/ajustes/lembretes" rotulo="Lembretes e agenda" valor={lembrete} /></Grupo>
       <Grupo titulo="Preferências">
+        <LinhaLink to="/ajustes/pessoa" rotulo="Seus dados (relatório)" valor={pessoa.valor?.nome ?? ''} />
         <LinhaLink to="/ajustes/substancias" rotulo="Minhas substâncias" valor={String(minhas)} />
         <div className="flex min-h-[52px] items-center justify-between border-t border-sup2 px-4 text-sm font-medium"><span>Unidades</span><span className="text-sm text-fraco">kg · cm</span></div>
       </Grupo>
@@ -73,6 +76,59 @@ export function Ajustes() {
       </Grupo>
       <Grupo titulo="Zona de perigo"><LinhaLink to="/ajustes/apagar" rotulo="Apagar todos os dados" perigo /></Grupo>
       <p className="m-0 text-center text-sm text-fraco">Versão {VERSAO_APP}{aceite.valor ? ` · aviso aceito em ${dataBr(diaDe(new Date(aceite.valor.em)))}` : ''}</p>
+    </Tela>
+  )
+}
+
+const SEXOS: { v: NonNullable<Pessoa['sexo']>; t: string }[] = [
+  { v: 'feminino', t: 'Feminino' },
+  { v: 'masculino', t: 'Masculino' },
+  { v: 'outro', t: 'Outro' },
+]
+
+/** Dados da pessoa para o cabeçalho do relatório. Tudo opcional; só aparece no relatório o que foi preenchido. */
+export function DadosPessoa() {
+  const atual = useConfig('pessoa')
+  const voltarOu = useVoltar()
+  const toast = useToast()
+  const [f, setF] = useState<{ nome: string; nascimento: string; altura: string; sexo?: Pessoa['sexo'] } | null>(null)
+  const [erro, setErro] = useState('')
+  if (!atual.carregado) return <Tela><Carregando /></Tela>
+  const v = f ?? { nome: atual.valor?.nome ?? '', nascimento: atual.valor?.nascimento ?? '', altura: atual.valor?.alturaCm ? fmtNum(atual.valor.alturaCm) : '', sexo: atual.valor?.sexo }
+  const mudar = (x: Partial<typeof v>) => { setF({ ...v, ...x }); setErro('') }
+  const salvar = async () => {
+    const altura = v.altura.trim() ? lerNumero(v.altura) : undefined
+    if (altura === null || (altura !== undefined && (altura < 50 || altura > 250))) return setErro(erroNumero(v.altura, 'Altura em centímetros, entre 50 e 250. Ex.: 178'))
+    if (v.nascimento && v.nascimento > hojeStr()) return setErro('A data de nascimento não pode ser no futuro.')
+    const p: Pessoa = {}
+    if (v.nome.trim()) p.nome = v.nome.trim().slice(0, 100)
+    if (v.nascimento) p.nascimento = v.nascimento
+    if (altura) p.alturaCm = altura
+    if (v.sexo) p.sexo = v.sexo
+    try {
+      await repo.setConfig('pessoa', p)
+    } catch (e) {
+      return setErro(mensagemDeErro(e))
+    }
+    toast({ titulo: 'Dados salvos' })
+    voltarOu('/ajustes')
+  }
+  return (
+    <Tela className="min-h-dvh">
+      <Cabecalho titulo="Seus dados" voltar="/ajustes" />
+      <p className="m-0 text-sm text-suave">Opcionais. Aparecem só no cabeçalho do relatório que você exporta e ficam só neste aparelho.</p>
+      <label className="rotulo">Nome<input className="campo" autoComplete="off" maxLength={100} value={v.nome} onChange={(e) => mudar({ nome: e.target.value })} /></label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="rotulo">Nascimento<input type="date" className="campo px-2" max={hojeStr()} value={v.nascimento} onChange={(e) => mudar({ nascimento: e.target.value })} /></label>
+        <label className="rotulo">Altura (cm)<input className="campo" inputMode="decimal" placeholder="Ex.: 178" value={v.altura} onChange={(e) => mudar({ altura: e.target.value })} /></label>
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium text-fraco">Sexo</span>
+        <Chips rotulo="Sexo" opcoes={SEXOS} valor={v.sexo} aoMudar={(x) => mudar({ sexo: v.sexo === x ? undefined : x })} />
+      </div>
+      <p className="m-0 text-sm text-fraco">A altura serve só para o relatório mostrar o IMC calculado (o número, sem classificação).</p>
+      {erro && <p role="alert" className="m-0 text-sm font-medium text-erro">{erro}</p>}
+      <button type="button" className="btn-primario mt-auto" onClick={salvar}>Salvar</button>
     </Tela>
   )
 }
@@ -482,6 +538,10 @@ export function Sobre() {
       <section className="card flex flex-col gap-2 p-4">
         <h2 className="text-xl font-semibold">O que o app não faz</h2>
         <p className="m-0 text-sm text-suave">Não sugere substâncias, doses ou protocolos, não vende produtos e não indica fornecedores.</p>
+      </section>
+      <section className="card flex flex-col gap-2 p-4">
+        <h2 className="text-xl font-semibold">Créditos</h2>
+        <p className="m-0 text-sm text-suave">Figura do corpo do mapa de locais de aplicação: react-body-highlighter, de GV79 (Copyright (c) 2020), licença MIT.</p>
       </section>
       <p className="m-0 text-center text-sm text-fraco">Peptide Tracker (nome provisório) · versão {VERSAO_APP} · [E-MAIL DE CONTATO]</p>
     </Tela>

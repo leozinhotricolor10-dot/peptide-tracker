@@ -1,11 +1,13 @@
 // Backup local: um arquivo .json com todas as tabelas e as fotos (base64). Sem rede.
 import type { Repo } from './repo.ts'
-import type { Aplicacao, ConfigItem, Foto, Frasco, ItemProtocolo, Medicao, Protocolo, Substancia } from '../dominio/tipos.ts'
+import type { Aplicacao, ConfigItem, Foto, Frasco, ItemProtocolo, Medicao, NotaEscala, Protocolo, Substancia } from '../dominio/tipos.ts'
 import { validarFotos, validarTabelas } from './validar.ts'
 import { resumoTexto } from '../dominio/backup-lembrete.ts'
 
 export const APP_BACKUP = 'peptide-tracker'
-export const FORMATO_BACKUP = 1
+// 2: escalas, notas das escalas, meta de peso e dados da pessoa. Um app antigo recusa o arquivo novo
+// ("versão mais nova") em vez de importar e perder esses dados calado; o app novo lê o formato 1.
+export const FORMATO_BACKUP = 2
 
 /** Config que é do aparelho e não viaja no arquivo. */
 const CONFIG_LOCAL = new Set(['aceite', 'notificados', 'reativarAvisos', 'backupAdiadoAte', 'backupImpressao', 'pedidoAvisos', 'conviteInstalar'])
@@ -28,6 +30,7 @@ export interface ArquivoBackup {
     medicoes: Medicao[]
     frascos: Frasco[]
     config: ConfigItem[]
+    notas: NotaEscala[]
   }
   fotos: FotoArquivo[]
 }
@@ -75,6 +78,7 @@ export async function montarBackup(repo: Repo, incluirFotos: boolean, agora = ne
       medicoes: await db.medicoes.toArray(),
       frascos: await db.frascos.toArray(),
       config: (await db.config.toArray()).filter((c) => !CONFIG_LOCAL.has(c.chave) && !CONFIG_ANTIGA.has(c.chave)),
+      notas: await db.notas.toArray(),
     },
     fotos,
   }
@@ -120,11 +124,11 @@ export async function aplicarBackup(repo: Repo, previa: PreviaBackup): Promise<v
   const db = repo.db
   const { tabelas, fotos } = previa.arquivo
   const fotosBlob: Foto[] = fotos.map(({ dados, ...meta }) => ({ ...meta, blob: deBase64(dados, meta.tipo || 'image/jpeg') }))
-  await db.transaction('rw', [db.substancias, db.protocolos, db.itens, db.aplicacoes, db.medicoes, db.frascos, db.fotos, db.config], async () => {
+  await db.transaction('rw', [db.substancias, db.protocolos, db.itens, db.aplicacoes, db.medicoes, db.frascos, db.fotos, db.config, db.notas], async () => {
     const manter = (await db.config.toArray()).filter((c) => c.chave === 'aceite')
     await Promise.all([
       db.substancias.clear(), db.protocolos.clear(), db.itens.clear(), db.aplicacoes.clear(),
-      db.medicoes.clear(), db.frascos.clear(), db.fotos.clear(), db.config.clear(),
+      db.medicoes.clear(), db.frascos.clear(), db.fotos.clear(), db.config.clear(), db.notas.clear(),
     ])
     await db.substancias.bulkAdd(tabelas.substancias)
     await db.protocolos.bulkAdd(tabelas.protocolos)
@@ -133,6 +137,7 @@ export async function aplicarBackup(repo: Repo, previa: PreviaBackup): Promise<v
     await db.medicoes.bulkAdd(tabelas.medicoes)
     await db.frascos.bulkAdd(tabelas.frascos)
     await db.fotos.bulkAdd(fotosBlob)
+    await db.notas.bulkAdd(tabelas.notas)
     await db.config.bulkAdd([...tabelas.config.filter((c) => !CONFIG_LOCAL.has(c.chave)), ...manter])
     await db.config.put({ chave: 'onboarding', valor: true })
     // quem restaurou tem um backup (o próprio arquivo): conta a partir da data dele
@@ -156,6 +161,8 @@ export async function impressaoDados(repo: Repo): Promise<string> {
     JSON.stringify([
       await db.substancias.toArray(), await db.protocolos.toArray(), await db.itens.toArray(),
       await db.aplicacoes.toArray(), await db.medicoes.toArray(), await db.frascos.toArray(), fotos,
+      // config da pessoa (meta, dados pessoais) também é dado dela
+      await db.notas.toArray(), await db.config.bulkGet(['metaPesoKg', 'pessoa']),
     ]),
   )
 }
@@ -179,7 +186,7 @@ export async function tamanhoEstimado(repo: Repo, incluirFotos: boolean): Promis
   const fotos = await db.fotos.toArray()
   const semFotos = JSON.stringify({
     a: await db.substancias.toArray(), b: await db.protocolos.toArray(), c: await db.itens.toArray(),
-    d: await db.aplicacoes.toArray(), e: await db.medicoes.toArray(), f: await db.frascos.toArray(),
+    d: await db.aplicacoes.toArray(), e: await db.medicoes.toArray(), f: await db.frascos.toArray(), g: await db.notas.toArray(),
   }).length
   const fotosBytes = incluirFotos ? fotos.reduce((s, f) => s + Math.ceil((f.blob.size * 4) / 3) + 200, 0) : 0
   return { bytes: semFotos + fotosBytes, fotos: fotos.length }

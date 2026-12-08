@@ -8,6 +8,8 @@ import type {
   Frasco,
   ItemProtocolo,
   Medicao,
+  NotaEscala,
+  Pessoa,
   Protocolo,
   Substancia,
 } from '../dominio/tipos.ts'
@@ -95,6 +97,10 @@ export interface ConfigMapa {
   notificados: string[]
   agendaGeradaEm: string
   avisoVencimentoDias: number
+  /** Dados da pessoa (cabeçalho do relatório), todos opcionais. */
+  pessoa: Pessoa
+  /** Meta de peso que a pessoa definiu (o app não sugere). */
+  metaPesoKg: number
 }
 
 export interface UsoSubstancia {
@@ -252,13 +258,18 @@ export function criarRepo(db: BancoLocal) {
     /** Apaga o protocolo, suas linhas e todos os registros de dose dele. Frascos e substâncias ficam. */
     async apagarProtocolo(id: string): Promise<{ registros: number }> {
       return gravando(() =>
-        db.transaction('rw', db.protocolos, db.itens, db.aplicacoes, async () => {
+        db.transaction('rw', db.protocolos, db.itens, db.aplicacoes, db.notas, async () => {
           const registros = await db.aplicacoes.where('protocoloId').equals(id).delete()
+          await db.notas.where('protocoloId').equals(id).delete()
           await db.itens.where('protocoloId').equals(id).delete()
           await db.protocolos.delete(id)
           return { registros }
         }),
       )
+    },
+    /** Muda só o "acompanhar" e as escalas do protocolo (as linhas e o resto ficam). */
+    async atualizarProtocolo(id: string, campos: Pick<Protocolo, 'acompanhar' | 'escalas'>): Promise<void> {
+      await gravando(() => db.protocolos.update(id, campos))
     },
     async lembretesProtocolo(id: string, ligado: boolean): Promise<void> {
       await gravando(() => db.protocolos.update(id, { lembretes: ligado }))
@@ -296,6 +307,22 @@ export function criarRepo(db: BancoLocal) {
     },
     async restaurarAplicacao(a: Aplicacao): Promise<void> {
       await gravando(() => db.aplicacoes.put(a))
+    },
+
+    // ---------- notas das escalas ----------
+    listarNotas(): Promise<NotaEscala[]> {
+      return db.notas.orderBy('data').toArray()
+    },
+    /** Uma nota por escala por dia: gravar de novo no mesmo dia troca o valor. */
+    async salvarNota(n: Omit<NotaEscala, 'id'>): Promise<NotaEscala> {
+      return gravando(() =>
+        db.transaction('rw', db.notas, async () => {
+          const antiga = await db.notas.where('escalaId').equals(n.escalaId).filter((x) => x.data === n.data).first()
+          const nota: NotaEscala = { ...n, id: antiga?.id ?? novoId() }
+          await db.notas.put(nota)
+          return nota
+        }),
+      )
     },
 
     // ---------- medições e fotos ----------

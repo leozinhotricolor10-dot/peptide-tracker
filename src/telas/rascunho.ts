@@ -250,6 +250,8 @@ export function montarProtocolo(r: Rascunho): { protocolo: Protocolo; itens: Ite
     notas: b?.notas,
     criadoEm: b?.criadoEm ?? new Date().toISOString(),
     cor: r.cor ?? b?.cor,
+    acompanhar: b?.acompanhar,
+    escalas: b?.escalas,
   }
   const itens: ItemProtocolo[] = r.itens.map((i, ordem) => ({
     id: i.id,

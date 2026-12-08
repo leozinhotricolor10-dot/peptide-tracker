@@ -2,7 +2,7 @@
 // a UI fala com o repositório, para dar para trocar por sincronização no futuro.
 import { Dexie, type EntityTable } from 'dexie'
 import { atribuirCores } from '../dominio/cores.ts'
-import type { Aplicacao, ConfigItem, Foto, Frasco, ItemProtocolo, Medicao, Protocolo, Substancia } from '../dominio/tipos.ts'
+import type { Aplicacao, ConfigItem, Foto, Frasco, ItemProtocolo, Medicao, NotaEscala, Protocolo, Substancia } from '../dominio/tipos.ts'
 
 export class BancoLocal extends Dexie {
   substancias!: EntityTable<Substancia, 'id'>
@@ -13,6 +13,7 @@ export class BancoLocal extends Dexie {
   fotos!: EntityTable<Foto, 'id'>
   frascos!: EntityTable<Frasco, 'id'>
   config!: EntityTable<ConfigItem, 'chave'>
+  notas!: EntityTable<NotaEscala, 'id'>
 
   constructor(nome = 'peptide-tracker') {
     super(nome)
@@ -42,10 +43,13 @@ export class BancoLocal extends Dexie {
       .upgrade(async (tx) => {
         await tx.table<ConfigItem, string>('config').delete('tema')
       })
+    // v4: notas das escalas pessoais (0 a 10) ganham tabela própria. Nada a converter: as tabelas
+    // antigas ficam como estão (escalas, "acompanhar", meta de peso e dados da pessoa são campos opcionais).
+    this.version(4).stores({ notas: 'id, protocoloId, escalaId, data' })
   }
 }
 
-export const TABELAS = ['substancias', 'protocolos', 'itens', 'aplicacoes', 'medicoes', 'fotos', 'frascos', 'config'] as const
+export const TABELAS = ['substancias', 'protocolos', 'itens', 'aplicacoes', 'medicoes', 'fotos', 'frascos', 'config', 'notas'] as const
 export type NomeTabela = (typeof TABELAS)[number]
 
 export const db = new BancoLocal()

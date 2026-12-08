@@ -2,7 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db.ts'
 import { criarRepo, type ConfigMapa } from './repo.ts'
-import type { Aplicacao, Frasco, ItemProtocolo, Medicao, Protocolo, Substancia } from '../dominio/tipos.ts'
+import type { Aplicacao, Frasco, ItemProtocolo, Medicao, NotaEscala, Protocolo, Substancia } from '../dominio/tipos.ts'
 
 export const repo = criarRepo(db)
 
@@ -14,21 +14,23 @@ export interface Base {
   aplicacoes: Aplicacao[]
   frascos: Frasco[]
   medicoes: Medicao[]
+  notas: NotaEscala[]
 }
 
 /** Todos os dados (sem fotos), reativos. `undefined` enquanto carrega. */
 export function useBase(): Base | undefined {
   return useLiveQuery(async () => {
-    const [substancias, protocolos, itens, aplicacoes, frascos, medicoes] = await Promise.all([
+    const [substancias, protocolos, itens, aplicacoes, frascos, medicoes, notas] = await Promise.all([
       repo.listarSubstancias(),
       repo.listarProtocolos(),
       repo.listarItens(),
       repo.listarAplicacoes(),
       repo.listarFrascos(),
       repo.listarMedicoes(),
+      repo.listarNotas(),
     ])
     itens.sort((a, b) => a.ordem - b.ordem)
-    return { substancias, subs: new Map(substancias.map((s) => [s.id, s])), protocolos, itens, aplicacoes, frascos, medicoes }
+    return { substancias, subs: new Map(substancias.map((s) => [s.id, s])), protocolos, itens, aplicacoes, frascos, medicoes, notas }
   })
 }
 

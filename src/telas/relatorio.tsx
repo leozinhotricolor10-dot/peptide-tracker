@@ -1,293 +1,512 @@
-// Relatório do protocolo (Exportar): folha organizada com o que a pessoa registrou, para ler na tela
-// ou salvar em PDF pelo diálogo de impressão do aparelho. Tudo local: nada é enviado. Só descreve; nunca avalia dose.
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+// Exportar protocolo: tela de exportar (relatório e/ou antes e depois) + o documento, para ler na tela ou
+// salvar em PDF pelo diálogo de impressão do aparelho (window.print). Tudo local: nada é enviado.
+// Um relatório só, montado pelo que a pessoa registrou no período (dominio/relatorio.ts): sem peso
+// registrado não há seção de peso; sem escalas, sem seção de escalas. Só descreve; nunca avalia nem sugere dose.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
-import { useBase } from '../dados/index.ts'
+import { useBase, useConfig, useFotos } from '../dados/index.ts'
+import { acompanharDe } from '../dominio/acompanhar.ts'
 import { fmtNum } from '../dominio/calculos.ts'
-import { dataBr, difDias, diaDe, horaDe } from '../dominio/datas.ts'
-import { montarRelatorio, type Contagem } from '../dominio/relatorio.ts'
-import { fmtUnidades } from '../dominio/unidades.ts'
-import type { StatusFrasco } from '../dominio/tipos.ts'
-import { Carregando, NaoAchou, Tela } from '../ui/base.tsx'
-import { IcoVoltar } from '../ui/icones.tsx'
+import { dataBr, dataEixo, difDias, diaDe, horaDe } from '../dominio/datas.ts'
+import { antesDepois, contarPaginas, montarRelatorio, type Relatorio } from '../dominio/relatorio.ts'
+import type { Foto, Medicao, Pessoa } from '../dominio/tipos.ts'
+import { Carregando, Chips, NaoAchou, Tela } from '../ui/base.tsx'
+import { Grafico } from '../ui/Grafico.tsx'
+import { Casas, EscalasDose, MapaLocais, SemanasDose, Tendencia } from '../ui/graficos-relatorio.tsx'
+import { IcoDownload, IcoVoltar } from '../ui/icones.tsx'
 import { Lockup } from '../ui/lockup.tsx'
 import { useVoltar } from '../ui/navegar.ts'
+import { corEscala } from './acompanhar.tsx'
+import { useUrlObjeto } from './corpo.tsx'
 import { ROTULO_ESTADO } from './protocolos.tsx'
 
 export const AVISO_RELATORIO = 'Registro pessoal informado pelo usuário. Não é recomendação médica.'
 
-const ROTULO_FRASCO: Record<StatusFrasco, string> = {
-  fechado: 'Lacrado',
-  reconstituido: 'Reconstituído',
-  acabou: 'Acabou',
-  descartado: 'Descartado',
-}
-const CAMPOS_MEDIDA = [
-  { c: 'cintura', t: 'Cintura (cm)' },
-  { c: 'quadril', t: 'Quadril (cm)' },
-  { c: 'braco', t: 'Braço (cm)' },
-  { c: 'coxa', t: 'Coxa (cm)' },
-] as const
+/**
+ * Papel: A4 com margens de 12/14/16 mm (as mesmas do @page em src/index.css) e o documento impresso em
+ * 80% (zoom). Medidas em px CSS sem o zoom, para medir a cópia escondida e estimar as páginas.
+ */
+const MM = 96 / 25.4
+const ZOOM = 0.8
+const PAPEL_LARGURA = Math.round(((210 - 28) * MM) / ZOOM)
+const PAPEL_ALTURA = ((297 - 28) * MM) / ZOOM
 
-function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2 border-t border-linha pt-4">
-      <h2 className="text-xl font-semibold break-after-avoid">{titulo}</h2>
-      {children}
-    </section>
-  )
-}
+const SEXO: Record<NonNullable<Pessoa['sexo']>, string> = { feminino: 'Feminino', masculino: 'Masculino', outro: 'Outro' }
 
 function Dado({ nome, children }: { nome: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col">
+    <div className="flex min-w-0 flex-col">
       <dt className="text-sm text-fraco">{nome}</dt>
-      <dd className="m-0 text-base">{children}</dd>
+      <dd className="m-0 text-base font-medium break-words">{children}</dd>
     </div>
   )
 }
 
-const CELULA = 'border-b border-linha px-1 py-2 align-top'
-const CABECA = 'px-1 pb-1 text-left text-sm font-medium text-fraco'
+function Titulo({ children }: { children: ReactNode }) {
+  return <h2 className="m-0 mb-2 text-sm font-semibold text-acento">{children}</h2>
+}
 
-function Resumo({ c }: { c: Contagem }) {
+/** Diferença com seta: verde ↓ caiu, vermelha ↑ subiu (só o sentido do número, sem julgamento). */
+function Dif({ v, unidade = '', casas = 1 }: { v: number; unidade?: string; casas?: number }) {
+  const n = +v.toFixed(casas)
+  if (n === 0) return <span className="font-semibold text-suave">= 0{unidade && ` ${unidade}`}</span>
   return (
-    <dl className="m-0 grid grid-cols-4 gap-2">
-      {(
-        [
-          ['Previstas', c.previstas],
-          ['Feitas', c.feitas],
-          ['Puladas', c.puladas],
-          ['Sem registro', c.perdidas],
-        ] as const
-      ).map(([t, n]) => (
-        <div key={t} className="flex flex-col">
-          <dt className="text-sm text-fraco">{t}</dt>
-          <dd className="m-0 text-xl font-semibold">{n}</dd>
+    <span className={`font-semibold ${n < 0 ? 'text-ok' : 'text-erro'}`}>
+      {n < 0 ? '↓' : '↑'} {fmtNum(Math.abs(n), casas)}
+      {unidade && ` ${unidade}`}
+    </span>
+  )
+}
+
+function Cartao({ nome, children }: { nome: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-[150px] flex-1 flex-col gap-0.5 rounded-xl border border-linha px-3 py-2.5">
+      <span className="text-sm text-fraco">{nome}</span>
+      {children}
+    </div>
+  )
+}
+
+function Barra({ fracao, rotulo }: { fracao: number; rotulo: string }) {
+  return (
+    <div role="progressbar" aria-label={rotulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fracao * 100)} className="mt-1 h-1.5 overflow-hidden rounded-full bg-sup2">
+      <div className="h-full rounded-full bg-ok" style={{ width: `${fracao * 100}%` }} />
+    </div>
+  )
+}
+
+const CELULA = 'border-b border-sup2 py-1.5 pr-2 align-middle'
+const CABECA = 'border-b border-linha pb-1 pr-2 text-left text-sm font-medium text-fraco'
+
+/** Rodapé de cada página impressa (o <tfoot> se repete no pé de toda página; o número da página vem do @page). */
+function Folha({ children, classe = '' }: { children: ReactNode; classe?: string }) {
+  return (
+    <table role="presentation" className={`folha w-full border-collapse ${classe}`}>
+      <tbody>
+        <tr>
+          <td className="p-0 align-top">
+            <div className="doc">{children}</div>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td className="p-0">
+            <footer className="mt-5 border-t border-linha pt-2 text-sm text-fraco">{AVISO_RELATORIO}</footer>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  )
+}
+
+function Cabeca({ titulo, sub }: { titulo: string; sub: string }) {
+  return (
+    <header data-bloco className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-acento pb-3">
+      <Lockup />
+      <div className="text-right">
+        <div className="text-lg font-semibold">{titulo}</div>
+        <div className="text-sm text-fraco">{sub}</div>
+      </div>
+    </header>
+  )
+}
+
+const GRADE = 'm-0 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3'
+
+function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora: Date }) {
+  const l0 = r.linhas[0]
+  const fa = r.frascoAtual
+  const a = r.aderencia
+  const temPessoa = !!(pessoa?.nome || r.idade !== null || pessoa?.alturaCm || pessoa?.sexo)
+  const peso = r.peso
+  const difPeso = peso ? peso.evolucao[0].dif : 0
+  return (
+    <Folha>
+      <Cabeca titulo="Relatório do protocolo" sub={`Gerado em ${dataBr(diaDe(agora))} às ${horaDe(agora)}`} />
+
+      {temPessoa && (
+        <dl data-bloco className={`${GRADE} rounded-xl border border-linha px-4 py-3`}>
+          {pessoa?.nome && <Dado nome="Nome">{pessoa.nome}</Dado>}
+          {r.idade !== null && <Dado nome="Idade">{r.idade} anos</Dado>}
+          {pessoa?.alturaCm && <Dado nome="Altura">{fmtNum(pessoa.alturaCm / 100, 2)} m</Dado>}
+          {pessoa?.sexo && <Dado nome="Sexo">{SEXO[pessoa.sexo]}</Dado>}
+        </dl>
+      )}
+
+      <section data-bloco>
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r.cor.css }} />
+          <h1 className="m-0 text-titulo leading-tight font-semibold break-words">{r.nome}</h1>
         </div>
-      ))}
-    </dl>
+        <dl className={`${GRADE} mt-2 rounded-xl bg-fundo px-4 py-3`}>
+          <Dado nome="Período">
+            {r.inicio.slice(0, 4) === r.ate.slice(0, 4) ? dataBr(r.inicio).slice(0, 5) : dataBr(r.inicio)} – {dataBr(r.ate)}
+          </Dado>
+          {l0 && <Dado nome="Frequência">{l0.frequencia}</Dado>}
+          {fa && <Dado nome="Frasco">{r.linhas.length > 1 ? fa.nome : fa.nome.replace(`${l0?.substancia} · `, '')}{fa.diluenteMl ? ` + ${fmtNum(fa.diluenteMl)} mL` : ''}</Dado>}
+          {fa?.concentracao != null && <Dado nome="Concentração">{fmtNum(fa.concentracao)} mg/mL</Dado>}
+          <Dado nome="Situação">{ROTULO_ESTADO[r.estado]}</Dado>
+          {r.ciclo && <Dado nome="Ciclo">{r.ciclo.diasOn} dias sim / {r.ciclo.diasOff} não</Dado>}
+          {r.fases.length > 0 && <Dado nome="Dose registrada">{r.fases.map((f) => f.dose).join(' → ')}</Dado>}
+        </dl>
+        {r.linhas.length > 1 && (
+          <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm text-suave">
+            {r.linhas.map((l, k) => (
+              <li key={k}>
+                <b className="text-texto">{l.substancia}</b>
+                {l.blend && ' (blend)'} · dose informada {l.dose} · {l.frequencia} · {l.aderencia.feitas} de {l.aderencia.previstas} feitas
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div data-bloco className="flex flex-wrap gap-3">
+        <Cartao nome="Doses feitas">
+          <span className="text-xl font-semibold">
+            {a.feitas} <span className="text-sm font-normal text-fraco">de {a.previstas}{a.percentual !== null ? ` · ${a.percentual}%` : ''}</span>
+          </span>
+        </Cartao>
+        <Cartao nome="Frascos usados">
+          <span className="text-xl font-semibold">
+            {r.frascos.length} {r.frascoAtualPct !== null && <span className="text-sm font-normal text-fraco">· atual {r.frascoAtualPct}%</span>}
+          </span>
+        </Cartao>
+        {peso && (
+          <Cartao nome="Peso">
+            <span className="text-xl">
+              <Dif v={difPeso} unidade="kg" />
+            </span>
+            {peso.meta && (
+              <>
+                <span className="text-sm text-fraco">
+                  Meta {fmtNum(peso.meta.meta, 1)} kg · faltam {fmtNum(peso.meta.faltam, 1)} kg
+                </span>
+                <Barra fracao={peso.meta.fracao} rotulo="Caminho até a meta" />
+              </>
+            )}
+          </Cartao>
+        )}
+        {r.escalas.map((e) => (
+          <Cartao key={e.id} nome={e.nome}>
+            <span className={`text-xl font-semibold ${e.melhorou ? 'text-ok' : 'text-texto'}`}>
+              {e.dif > 0 ? '↑ ' : e.dif < 0 ? '↓ ' : ''}
+              {e.inicio} → {e.fim}
+            </span>
+          </Cartao>
+        ))}
+      </div>
+
+      {peso && (
+        <section data-bloco>
+          <Titulo>Evolução das medidas</Titulo>
+          <table className="dados w-full border-collapse text-sm">
+            <thead>
+              <tr>
+                <th className={CABECA}>Medida</th>
+                <th className={`${CABECA} text-right`}>Início</th>
+                <th className={`${CABECA} text-right`}>Fim</th>
+                <th className={`${CABECA} text-right`}>Diferença</th>
+                <th className={`${CABECA} text-right`}>Tendência</th>
+              </tr>
+            </thead>
+            <tbody>
+              {peso.evolucao.map((l) => (
+                <tr key={l.medida}>
+                  <td className={CELULA}>{l.medida}</td>
+                  <td className={`${CELULA} text-right`}>{fmtNum(l.inicio, 1)}{l.unidade && ` ${l.unidade}`}</td>
+                  <td className={`${CELULA} text-right`}>{fmtNum(l.fim, 1)}{l.unidade && ` ${l.unidade}`}</td>
+                  <td className={`${CELULA} text-right`}><Dif v={l.dif} unidade={l.unidade} /></td>
+                  <td className={CELULA}><Tendencia valores={l.valores} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {peso && (
+        <section data-bloco className="max-w-[640px]">
+          <Titulo>Histórico de peso{peso.meta ? ' · meta definida pela pessoa' : ''}</Titulo>
+          <Grafico pontos={peso.serie} meta={peso.meta?.meta} unidade="kg" largura={560} altura={200} descricao="Peso no período do protocolo" />
+        </section>
+      )}
+
+      <section data-bloco>
+        <Titulo>Aderência · {r.diaria ? 'um quadrado por dose prevista' : 'uma casa por dose prevista'}</Titulo>
+        <Casas casas={r.casas} diaria={r.diaria} />
+        {a.foraDaAgenda > 0 && <p className="m-0 mt-1 text-sm text-fraco">Fora da agenda (registro avulso): {a.foraDaAgenda}</p>}
+      </section>
+
+      {peso && peso.semanas.length > 0 && r.fases.length > 0 && (
+        <section data-bloco className="max-w-[640px]">
+          <Titulo>Peso por semana × dose registrada</Titulo>
+          <div className="mb-2 flex flex-wrap gap-3">
+            {r.fases.map((f, k) => peso.mediasFase[k].media !== null && (
+              <div key={k} className={`min-w-[150px] flex-1 rounded-xl border px-3 py-2 ${k % 2 ? 'border-acento' : 'border-linha'}`}>
+                <div className="text-sm text-fraco">{f.dose} · {peso.mediasFase[k].semanas} semana{peso.mediasFase[k].semanas === 1 ? '' : 's'}</div>
+                <div className="text-lg font-semibold">
+                  {peso.mediasFase[k].media! > 0 ? '+' : peso.mediasFase[k].media! < 0 ? '−' : ''}{fmtNum(Math.abs(peso.mediasFase[k].media!), 2)} kg<span className="text-sm font-normal text-fraco"> /semana em média</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <SemanasDose semanas={peso.semanas} fases={r.fases} medias={peso.mediasFase} />
+          <p className="m-0 mt-1 text-sm text-fraco">Linha tracejada = média de cada fase. Compara só os seus registros; não mostra causa.</p>
+        </section>
+      )}
+
+      {r.escalas.length > 0 && (
+        <section data-bloco className="max-w-[640px]">
+          <Titulo>Minhas escalas × dose registrada</Titulo>
+          <EscalasDose escalas={r.escalas} fases={r.fases} inicio={r.inicio} ate={r.ate} cor={corEscala} />
+          <p className="m-0 mt-1 flex flex-wrap gap-x-3 text-sm text-fraco">
+            {r.escalas.map((e, k) => (
+              <span key={e.id}><span aria-hidden="true" className="inline-block h-[3px] w-3.5 rounded-full align-middle" style={{ background: corEscala(k) }} /> {e.nome} (10 = {e.dezMelhor ? 'melhor' : 'pior'})</span>
+            ))}
+            <span>Compara só os seus registros; não mostra causa.</span>
+          </p>
+          <table className="dados mt-2 w-full border-collapse text-sm">
+            <thead>
+              <tr>
+                <th className={CABECA}>Escala</th>
+                <th className={`${CABECA} text-right`}>Início</th>
+                <th className={`${CABECA} text-right`}>Fim</th>
+                <th className={`${CABECA} text-right`}>Diferença</th>
+                {r.fases.map((f, k) => <th key={k} className={`${CABECA} text-right`}>Média {f.dose}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {r.escalas.map((e) => (
+                <tr key={e.id}>
+                  <td className={CELULA}>{e.nome}</td>
+                  <td className={`${CELULA} text-right`}>{e.inicio}</td>
+                  <td className={`${CELULA} text-right`}>{e.fim}</td>
+                  <td className={`${CELULA} text-right font-semibold ${e.melhorou ? 'text-ok' : ''}`}>{e.dif > 0 ? `↑ ${e.dif}` : e.dif < 0 ? `↓ ${-e.dif}` : '= 0'}</td>
+                  {e.mediasFase.map((m, k) => <td key={k} className={`${CELULA} text-right`}>{m === null ? '—' : fmtNum(m, 1)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {r.locais.length > 0 && (
+        <section data-bloco>
+          <Titulo>Locais de aplicação</Titulo>
+          <MapaLocais locais={r.locais} />
+          <p className="m-0 mt-1 text-sm text-fraco">Figura: react-body-highlighter (MIT)</p>
+        </section>
+      )}
+
+      {r.anotacoes.length > 0 && (
+        <section data-bloco>
+          <Titulo>Anotações das doses</Titulo>
+          <ul className="m-0 flex list-none flex-col p-0 text-sm">
+            {r.anotacoes.map((n, k) => (
+              <li key={k} className="border-b border-sup2 py-1.5 break-words">
+                <span className="text-fraco">{dataEixo(n.dia)} ·</span> {n.texto}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </Folha>
+  )
+}
+
+function FotoGrande({ foto, rotulo, peso, depois }: { foto: Foto; rotulo: string; peso?: number; depois?: boolean }) {
+  const url = useUrlObjeto(foto.blob)
+  return (
+    <figure className="m-0 flex min-w-0 flex-1 flex-col gap-1.5">
+      <div className="foto-ad relative h-72 overflow-hidden rounded-xl bg-sup2">
+        {url && <img src={url} alt={`${rotulo}: foto de ${dataBr(foto.data)}`} className="h-full w-full object-cover" />}
+        <span className={`absolute top-2 left-2 rounded-full px-3 py-1 text-sm font-semibold ${depois ? 'bg-texto text-sup' : 'bg-sup text-texto'}`}>{rotulo}</span>
+      </div>
+      <figcaption className="flex justify-between gap-2 text-sm">
+        <b>{dataBr(foto.data)}</b>
+        {peso !== undefined && <span>{fmtNum(peso, 1)} kg</span>}
+      </figcaption>
+    </figure>
+  )
+}
+
+function FolhaAntesDepois({ r, antes, depois, medicoes, meta, pessoa, quebra }: { r: Relatorio; antes: Foto; depois: Foto; medicoes: Medicao[]; meta?: number; pessoa?: Pessoa; quebra: boolean }) {
+  const n = antesDepois(medicoes, antes.data, depois.data, meta)
+  const dias = difDias(antes.data, depois.data)
+  const doses = r.doses.filter((d) => d.status === 'feita' && d.dia >= antes.data && d.dia <= depois.data).length
+  return (
+    <Folha classe={quebra ? 'quebra' : ''}>
+      <div data-bloco data-quebra={quebra || undefined}>
+        <Cabeca titulo="Antes e depois" sub={[r.nome, pessoa?.nome].filter(Boolean).join(' · ')} />
+        <div className="mt-4 text-center">
+          <div className="text-2xl font-semibold">{dias} dia{dias === 1 ? '' : 's'}</div>
+          <div className="text-sm text-fraco">
+            {dataBr(antes.data)} → {dataBr(depois.data)} · {doses} dose{doses === 1 ? '' : 's'} registrada{doses === 1 ? '' : 's'}
+          </div>
+        </div>
+        <div className="mt-4 flex gap-3">
+          <FotoGrande foto={antes} rotulo="Antes" peso={n.pesoAntes} />
+          <FotoGrande foto={depois} rotulo="Depois" peso={n.pesoDepois} depois />
+        </div>
+        {(n.difs.length > 0 || n.meta) && (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {n.difs.map((d) => (
+              <Cartao key={d.medida} nome={d.medida}>
+                <span className="text-lg"><Dif v={d.dif} unidade={d.unidade} /></span>
+              </Cartao>
+            ))}
+            {n.meta && (
+              <Cartao nome={`Meta ${fmtNum(n.meta.meta, 1)} kg`}>
+                <span className="text-lg font-semibold">faltam {fmtNum(n.meta.faltam, 1)} kg</span>
+              </Cartao>
+            )}
+          </div>
+        )}
+      </div>
+    </Folha>
+  )
+}
+
+function Miniatura({ foto, marca, aoTocar }: { foto: Foto; marca?: 'Antes' | 'Depois'; aoTocar: () => void }) {
+  const url = useUrlObjeto(foto.blob)
+  return (
+    <button type="button" onClick={aoTocar} aria-pressed={!!marca} aria-label={`Foto de ${dataBr(foto.data)}${marca ? ` (${marca.toLowerCase()})` : ''}`} className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-sup2 ${marca ? 'outline-2 outline-offset-1 outline-acento' : ''}`}>
+      {url && <img src={url} alt="" className="h-full w-full object-cover" />}
+      {marca && <span className="absolute top-1 left-1 rounded bg-sup px-1 text-sm font-semibold text-texto">{marca}</span>}
+    </button>
   )
 }
 
 export function RelatorioProtocolo() {
   const { id } = useParams()
+  // outro protocolo = escolhas do zero (relatório marcado, antes e depois desligado)
+  return <Exportar key={id} id={id} />
+}
+
+function Exportar({ id }: { id?: string }) {
   const base = useBase()
+  const todasFotos = useFotos()
+  const pessoa = useConfig('pessoa').valor
+  const meta = useConfig('metaPesoKg').valor
   const voltarOu = useVoltar()
   const [agora] = useState(() => new Date())
-  const r = useMemo(() => (base && id ? montarRelatorio(base, id, agora) : null), [base, id, agora])
+  const [comRelatorio, setComRelatorio] = useState(true)
+  const [comAD, setComAD] = useState(false)
+  const [escolha, setEscolha] = useState<{ antes?: string; depois?: string }>({})
+  const [trocando, setTrocando] = useState<'antes' | 'depois'>('antes')
+  const [paginas, setPaginas] = useState<number | null>(null)
+  const medidor = useRef<HTMLDivElement>(null)
+  const r = useMemo(() => (base && id ? montarRelatorio(base, id, agora, { metaPesoKg: meta, pessoa }) : null), [base, id, agora, meta, pessoa])
+  const p = base?.protocolos.find((x) => x.id === id)
+
+  // fotos: as do período do protocolo (se houver 2+), senão todas; sugere a primeira e a última
+  const fotos = useMemo(() => {
+    const todas = [...(todasFotos ?? [])].sort((a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id))
+    const doPeriodo = r ? todas.filter((f) => f.data >= r.inicio && f.data <= r.ate) : []
+    return doPeriodo.length >= 2 ? doPeriodo : todas
+  }, [todasFotos, r])
+  const podeAD = !!p && acompanharDe(p).fotos && fotos.length >= 2
+  const antes = fotos.find((f) => f.id === escolha.antes) ?? fotos[0]
+  const depois = fotos.find((f) => f.id === escolha.depois) ?? fotos[fotos.length - 1]
+  const ad = comAD && podeAD && antes && depois ? { antes: antes.data <= depois.data ? antes : depois, depois: antes.data <= depois.data ? depois : antes } : null
 
   // O nome do arquivo ao salvar em PDF vem do título da página.
   useEffect(() => {
     if (!r) return
-    const antes = document.title
+    const titulo = document.title
     document.title = `${r.nome} - Peptide Tracker`
-    return () => void (document.title = antes)
+    return () => void (document.title = titulo)
   }, [r])
 
-  if (!base)
-    return (
-      <Tela>
-        <Carregando />
-      </Tela>
-    )
-  if (!r) return <NaoAchou titulo="Protocolo não encontrado" para="/protocolos" rotulo="Ver protocolos" />
+  // Páginas: mede a cópia escondida na largura do papel e simula as quebras (contarPaginas).
+  useLayoutEffect(() => {
+    const medir = () => {
+      const el = medidor.current
+      if (!el) return
+      const rodape = el.querySelector('tfoot')?.getBoundingClientRect().height ?? 0
+      const blocos = [...el.querySelectorAll<HTMLElement>('.doc')].flatMap((doc) => {
+        const bs = [...doc.querySelectorAll<HTMLElement>(':scope > [data-bloco]')]
+        const fim = doc.getBoundingClientRect().bottom
+        return bs.map((b, k) => ({ altura: (bs[k + 1]?.getBoundingClientRect().top ?? fim) - b.getBoundingClientRect().top, quebra: b.hasAttribute('data-quebra') }))
+      })
+      setPaginas(contarPaginas(blocos, PAPEL_ALTURA - rodape))
+    }
+    medir()
+    // a fonte pode chegar depois da 1ª medida e mudar as alturas
+    void document.fonts?.ready.then(medir)
+  }, [r, comRelatorio, ad?.antes.id, ad?.depois.id, pessoa, todasFotos])
 
-  const dias = Math.max(0, difDias(r.inicio, r.ate) + 1)
-  const colunasMedida = CAMPOS_MEDIDA.filter((k) => r.medicoes.some((m) => m.medidas[k.c] !== undefined))
-  const temPeso = r.medicoes.some((m) => m.pesoKg !== undefined)
-  const a = r.aderencia
+  if (!base || !todasFotos) return <Tela><Carregando /></Tela>
+  if (!r || !p) return <NaoAchou titulo="Protocolo não encontrado" para="/protocolos" rotulo="Ver protocolos" />
+
+  const nada = !comRelatorio && !ad
+  const documento = (
+    <>
+      {comRelatorio && <Documento r={r} pessoa={pessoa} agora={agora} />}
+      {ad && <FolhaAntesDepois r={r} antes={ad.antes} depois={ad.depois} medicoes={acompanharDe(p).peso ? base.medicoes : []} meta={meta} pessoa={pessoa} quebra={comRelatorio} />}
+    </>
+  )
+  const tocar = (f: Foto) => {
+    setEscolha({ ...escolha, [trocando]: f.id })
+    setTrocando(trocando === 'antes' ? 'depois' : 'antes')
+  }
 
   return (
     <div className="relatorio mx-auto flex w-full max-w-[480px] flex-col gap-4 px-5 pt-[max(12px,env(safe-area-inset-top))] pb-8 print:max-w-none print:gap-0 print:p-0">
-      <div className="flex items-center justify-between gap-2 print:hidden">
-        <button type="button" onClick={() => voltarOu('/protocolos')} aria-label="Voltar" className="icone-btn -ml-2.5">
-          <IcoVoltar />
+      <div className="flex flex-col gap-3 print:hidden">
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => voltarOu(`/protocolos/${p.id}`)} aria-label="Voltar" className="icone-btn -ml-2.5"><IcoVoltar /></button>
+          <div className="flex min-w-0 flex-col">
+            <span className="text-sm font-medium text-fraco">Exportar</span>
+            <span className="text-2xl font-semibold break-words">{r.nome}</span>
+          </div>
+        </div>
+        <label className="card flex min-h-[64px] items-center gap-3 p-4">
+          <span className="flex flex-1 flex-col">
+            <b className="text-base font-semibold">Relatório do protocolo</b>
+            <span className="text-sm text-fraco">Doses, medidas, gráficos e anotações</span>
+          </span>
+          <input type="checkbox" className="h-6 w-6 shrink-0" checked={comRelatorio} onChange={(e) => setComRelatorio(e.target.checked)} />
+        </label>
+        <div className={`card flex flex-col gap-3 p-4 ${comAD && podeAD ? 'border-acento' : ''}`}>
+          <label className="flex min-h-11 items-center gap-3">
+            <span className="flex flex-1 flex-col">
+              <b className="text-base font-semibold">Gerar antes e depois</b>
+              <span className="text-sm text-fraco">{podeAD ? 'Página só com duas fotos' : acompanharDe(p).fotos ? 'Precisa de pelo menos 2 fotos (aba Peso)' : 'Fotos desligadas em Acompanhar'}</span>
+            </span>
+            <input type="checkbox" role="switch" className="h-6 w-6 shrink-0" disabled={!podeAD} checked={comAD && podeAD} onChange={(e) => setComAD(e.target.checked)} />
+          </label>
+          {ad && (
+            <>
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-semibold">Escolha as fotos</span>
+                <Chips rotulo="Tocar na foto troca" opcoes={[{ v: 'antes', t: 'Trocar antes' }, { v: 'depois', t: 'Trocar depois' }]} valor={trocando} aoMudar={setTrocando} />
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {fotos.map((f) => <Miniatura key={f.id} foto={f} marca={f.id === ad.antes.id ? 'Antes' : f.id === ad.depois.id ? 'Depois' : undefined} aoTocar={() => tocar(f)} />)}
+              </div>
+              <div className="flex flex-col text-sm">
+                <span><b>Antes</b> · {dataBr(ad.antes.data)}{ad.antes.id === fotos[0].id ? <span className="text-fraco"> · sugerida: a primeira</span> : ''}</span>
+                <span><b>Depois</b> · {dataBr(ad.depois.data)}{ad.depois.id === fotos[fotos.length - 1].id ? <span className="text-fraco"> · sugerida: a última</span> : ''}</span>
+              </div>
+              <p className="m-0 text-sm text-fraco">Toque numa foto para trocar. As fotos não saem do aparelho até você compartilhar o PDF.</p>
+            </>
+          )}
+        </div>
+        <button type="button" className="btn-primario" disabled={nada} onClick={() => window.print()}>
+          <IcoDownload tam={20} /> Gerar PDF{paginas && !nada ? ` · ${paginas} página${paginas === 1 ? '' : 's'}` : ''}
         </button>
-        <button type="button" className="btn-secundario-curto" onClick={() => window.print()}>
-          Salvar em PDF / Imprimir
-        </button>
+        {!nada && <h2 className="mt-2 text-xl font-semibold">Prévia</h2>}
       </div>
 
-      <article className="card p-4 print:rounded-none print:border-0 print:p-0">
-        {/* Tabela só de layout: na impressão o <tfoot> se repete no pé de toda página (e reserva o espaço dele). */}
-        <table role="presentation" className="w-full border-collapse">
-          <tbody>
-            <tr>
-              <td className="p-0 align-top">
-                <div className="conteudo flex flex-col gap-5">
-                  <header className="flex flex-col gap-3">
-                    <Lockup />
-                    <div className="flex flex-col gap-1 border-l-4 pl-3" style={{ borderLeftColor: r.cor.css }}>
-                      <span className="text-sm font-medium text-fraco">Relatório do protocolo · cor {r.cor.nome.toLowerCase()}</span>
-                      <h1 className="text-titulo leading-tight font-semibold break-words">{r.nome}</h1>
-                    </div>
-                    <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3">
-                      <Dado nome="Situação">{ROTULO_ESTADO[r.estado]}</Dado>
-                      <Dado nome="Período">
-                        {dias} dia{dias === 1 ? '' : 's'}
-                      </Dado>
-                      <Dado nome="Início">{dataBr(r.inicio)}</Dado>
-                      <Dado nome={r.emAndamento ? 'Até hoje' : 'Fim'}>{dataBr(r.ate)}</Dado>
-                      {r.emAndamento && <Dado nome="Fim previsto">{r.fim ? dataBr(r.fim) : 'sem data de fim'}</Dado>}
-                      <Dado nome="Ciclo">{r.ciclo ? `${r.ciclo.diasOn} dias sim / ${r.ciclo.diasOff} não` : 'sem ciclo'}</Dado>
-                    </dl>
-                  </header>
+      {!nada && <article className="relatorio-doc card p-4 print:rounded-none print:border-0 print:p-0">{documento}</article>}
 
-                  <Secao titulo="Substâncias">
-                    <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                      {r.linhas.map((l, k) => (
-                        <li key={k} className="flex flex-col gap-0.5 break-inside-avoid">
-                          <b className="text-base">
-                            {l.substancia}
-                            {l.blend && <span className="selo ml-2 border border-borda font-normal text-suave">Blend</span>}
-                          </b>
-                          <span className="text-sm text-suave">Dose informada: {l.dose}</span>
-                          <span className="text-sm text-suave">Frequência: {l.frequencia}</span>
-                          <span className="text-sm text-suave">{l.estoque}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </Secao>
-
-                  <Secao titulo="Aderência">
-                    <p className="m-0 text-base">
-                      {a.previstas === 0 ? (
-                        'Ainda não havia doses previstas no período.'
-                      ) : (
-                        <>
-                          <b>
-                            {a.feitas} de {a.previstas}
-                          </b>{' '}
-                          doses previstas foram registradas como feitas ({a.percentual}%).
-                        </>
-                      )}
-                    </p>
-                    <Resumo c={a} />
-                    {r.linhas.length > 1 && (
-                      <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-suave">
-                        {r.linhas.map((l, k) => (
-                          <li key={k}>
-                            {l.substancia}: {l.aderencia.feitas} de {l.aderencia.previstas} feitas · {l.aderencia.puladas} puladas · {l.aderencia.perdidas} sem registro
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {a.foraDaAgenda > 0 && <p className="m-0 text-sm text-suave">Fora da agenda (registro avulso): {a.foraDaAgenda}</p>}
-                    <p className="m-0 text-sm text-fraco">Previstas: doses cujo horário já tinha passado, pela agenda que a pessoa cadastrou.</p>
-                  </Secao>
-
-                  <Secao titulo="Doses registradas">
-                    {r.doses.length === 0 ? (
-                      <p className="m-0 text-sm text-fraco">Nenhum registro de dose.</p>
-                    ) : (
-                      <table className="dados w-full border-collapse text-sm">
-                        <thead className="print:table-header-group">
-                          <tr>
-                            <th className={CABECA}>Data e hora</th>
-                            <th className={CABECA}>Substância</th>
-                            <th className={CABECA}>Dose</th>
-                            <th className={CABECA}>Seringa</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {r.doses.map((d, k) => (
-                            <tr key={k} className="break-inside-avoid">
-                              <td className={CELULA}>
-                                {dataBr(d.dia)}
-                                <br />
-                                <span className="font-mono">{d.hora}</span>
-                              </td>
-                              <td className={`${CELULA} break-words`}>
-                                {d.substancia}
-                                {(d.local || d.nota) && <span className="block text-fraco">{[d.local, d.nota].filter(Boolean).join(' · ')}</span>}
-                              </td>
-                              <td className={CELULA}>{d.status === 'pulada' ? 'Pulada' : d.dose}</td>
-                              <td className={CELULA}>{d.unidades !== null ? fmtUnidades(d.unidades) : '—'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </Secao>
-
-                  <Secao titulo="Frascos e estoque">
-                    {r.frascos.length === 0 ? (
-                      <p className="m-0 text-sm text-fraco">Nenhum frasco ligado a este protocolo.</p>
-                    ) : (
-                      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                        {r.frascos.map((f, k) => (
-                          <li key={k} className="flex flex-col gap-0.5 break-inside-avoid">
-                            <b className="text-base">
-                              {f.nome} · {ROTULO_FRASCO[f.status]}
-                            </b>
-                            <span className="text-sm text-suave">
-                              {f.diluenteMl
-                                ? `Reconstituição${f.reconstituidoEm ? ` em ${dataBr(f.reconstituidoEm)}` : ''}: ${fmtNum(f.diluenteMl)} mL de diluente${f.concentracao !== null ? ` · ${fmtNum(f.concentracao)} mg/mL` : ''}`
-                                : 'Sem reconstituição informada'}
-                            </span>
-                            <span className="text-sm text-suave">
-                              Saldo atual: {fmtNum(f.mgRestante, 2)} mg · {f.dosesNoProtocolo} dose
-                              {f.dosesNoProtocolo === 1 ? '' : 's'} feita
-                              {f.dosesNoProtocolo === 1 ? '' : 's'} neste protocolo
-                            </span>
-                            {(f.lote || f.validade) && (
-                              <span className="text-sm text-suave">{[f.lote && `Lote ${f.lote}`, f.validade && `Validade ${dataBr(f.validade)}`].filter(Boolean).join(' · ')}</span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </Secao>
-
-                  {r.medicoes.length > 0 && (
-                    <Secao titulo="Peso e medidas no período">
-                      <table className="dados w-full border-collapse text-sm">
-                        <thead className="print:table-header-group">
-                          <tr>
-                            <th className={CABECA}>Data</th>
-                            {temPeso && <th className={CABECA}>Peso (kg)</th>}
-                            {colunasMedida.map((k) => (
-                              <th key={k.c} className={CABECA}>
-                                {k.t}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {r.medicoes.map((m) => (
-                            <tr key={m.id} className="break-inside-avoid">
-                              <td className={CELULA}>{dataBr(m.data)}</td>
-                              {temPeso && <td className={CELULA}>{m.pesoKg !== undefined ? fmtNum(m.pesoKg, 1) : '—'}</td>}
-                              {colunasMedida.map((k) => (
-                                <td key={k.c} className={CELULA}>
-                                  {m.medidas[k.c] !== undefined ? fmtNum(m.medidas[k.c]!, 1) : '—'}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </Secao>
-                  )}
-                </div>
-              </td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr>
-              <td className="p-0">
-                <footer className="mt-5 flex flex-col gap-0.5 border-t border-linha pt-3 text-sm text-fraco print:mt-4">
-                  <span>{AVISO_RELATORIO}</span>
-                  <span>
-                    Gerado em {dataBr(diaDe(agora))} às {horaDe(agora)}
-                  </span>
-                </footer>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </article>
+      {/* Cópia escondida na largura do papel, só para contar as páginas (fora da tela, da leitura e da impressão). */}
+      <div aria-hidden="true" inert className="pointer-events-none invisible fixed top-0 left-[-20000px] print:hidden" style={{ width: PAPEL_LARGURA }}>
+        <div ref={medidor} className="relatorio-medidor">{!nada && documento}</div>
+      </div>
     </div>
   )
 }

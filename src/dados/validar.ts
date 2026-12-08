@@ -10,6 +10,8 @@ import type {
   Frequencia,
   ItemProtocolo,
   Medicao,
+  NotaEscala,
+  Pessoa,
   Protocolo,
   Substancia,
   UnidadeDose,
@@ -150,7 +152,37 @@ export function protocolo(v: unknown): Protocolo {
     criadoEm: typeof o.criadoEm === 'string' ? o.criadoEm.slice(0, 40) : '',
     // cor desconhecida ou ausente (backup antigo): fica sem e recebe uma automática em validarTabelas
     cor: corValida(o.cor) ? o.cor : undefined,
+    // opcionais (backups antigos não têm): vazio = padrão do app
+    acompanhar: o.acompanhar === undefined || o.acompanhar === null ? undefined : (() => {
+      const a = obj(o.acompanhar)
+      return { peso: bool(a.peso, true), fotos: bool(a.fotos, true) }
+    })(),
+    escalas: o.escalas === undefined || o.escalas === null ? undefined : semRepetir(lista(o.escalas, 50).map((x) => {
+      const e = obj(x)
+      const nome = str(e.nome, 60).trim()
+      if (!nome) falha()
+      return { id: id(e.id), nome, dezMelhor: bool(e.dezMelhor, true) }
+    }), (e) => e.id),
   }
+}
+
+export function nota(v: unknown): NotaEscala {
+  const o = obj(v)
+  const valor = num(o.valor, 0)
+  if (!Number.isInteger(valor) || valor > 10) falha()
+  return { id: id(o.id), protocoloId: id(o.protocoloId), escalaId: id(o.escalaId), data: dia(o.data), valor }
+}
+
+function pessoaValida(v: unknown): boolean {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false
+  const p = v as Record<keyof Pessoa, unknown>
+  const opc = (x: unknown, ok: (x: unknown) => boolean) => x === undefined || ok(x)
+  return (
+    opc(p.nome, (x) => typeof x === 'string' && x.length <= 100) &&
+    opc(p.nascimento, (x) => typeof x === 'string' && diaValido(x)) &&
+    opc(p.alturaCm, (x) => typeof x === 'number' && x > 0 && x < 300) &&
+    opc(p.sexo, (x) => x === 'feminino' || x === 'masculino' || x === 'outro')
+  )
 }
 
 function frequencia(v: unknown): Frequencia {
@@ -250,6 +282,8 @@ const CONFIG_OK: Record<string, (v: unknown) => boolean> = {
   sugestoesVersao: (v) => typeof v === 'number' && Number.isFinite(v),
   agendaGeradaEm: (v) => typeof v === 'string' && !Number.isNaN(new Date(v).getTime()),
   avisoVencimentoDias: (v) => typeof v === 'number' && Number.isFinite(v),
+  pessoa: pessoaValida,
+  metaPesoKg: (v) => typeof v === 'number' && Number.isFinite(v) && v > 0,
   // "tema" (escolha de cor das versões antigas, hoje o app só tem o tema claro) não está aqui:
   // backups antigos com ele importam normalmente e o campo é ignorado.
 }
@@ -293,6 +327,7 @@ export interface TabelasValidas {
   medicoes: Medicao[]
   frascos: Frasco[]
   config: ConfigItem[]
+  notas: NotaEscala[]
 }
 
 export function validarTabelas(t: unknown): TabelasValidas {
@@ -306,6 +341,8 @@ export function validarTabelas(t: unknown): TabelasValidas {
     medicoes: porId(lista(o.medicoes).map(medicao)),
     frascos: porId(lista(o.frascos).map(frasco)),
     config: semRepetir(configs(o.config), (c) => c.chave),
+    // backups de antes das escalas não têm a tabela
+    notas: o.notas === undefined ? [] : porId(lista(o.notas).map(nota)),
   }
 }
 

@@ -1,4 +1,5 @@
-// Gráfico de linha em SVG (sem biblioteca). Marca início de protocolo com linha tracejada.
+// Gráfico de linha em SVG (sem biblioteca). Marca início de protocolo com linha tracejada e, se houver, a meta
+// que a pessoa definiu (linha tracejada horizontal, verde).
 import { useId } from 'react'
 import { dataEixo, difDias } from '../dominio/datas.ts'
 import { fmtNum } from '../dominio/calculos.ts'
@@ -8,9 +9,9 @@ export interface Ponto {
   valor: number
 }
 
-export function Grafico({ pontos, marcos = [], unidade, altura = 170, descricao }: { pontos: Ponto[]; marcos?: { dia: string; rotulo: string }[]; unidade: string; altura?: number; descricao: string }) {
+export function Grafico({ pontos, marcos = [], unidade, altura = 170, largura = 340, descricao, meta }: { pontos: Ponto[]; marcos?: { dia: string; rotulo: string }[]; unidade: string; altura?: number; descricao: string; meta?: number; largura?: number }) {
   const id = useId()
-  const W = 340
+  const W = largura
   const H = altura
   const m = { e: 42, d: 10, t: 18, b: 28 }
   if (pontos.length === 0) return <p className="m-0 py-8 text-center text-sm text-fraco">Sem registros no período.</p>
@@ -18,7 +19,7 @@ export function Grafico({ pontos, marcos = [], unidade, altura = 170, descricao 
   const d0 = ordenados[0].dia
   const d1 = ordenados[ordenados.length - 1].dia
   const span = Math.max(1, difDias(d0, d1))
-  const vals = ordenados.map((p) => p.valor)
+  const vals = [...ordenados.map((p) => p.valor), ...(meta !== undefined ? [meta] : [])]
   let min = Math.min(...vals)
   let max = Math.max(...vals)
   if (max - min < 1) {
@@ -59,6 +60,12 @@ export function Grafico({ pontos, marcos = [], unidade, altura = 170, descricao 
             </text>
           </g>
         ))}
+        {meta !== undefined && (
+          <g>
+            <line x1={m.e} x2={W - m.d} y1={y(meta)} y2={y(meta)} className="stroke-ok" strokeWidth="1.5" strokeDasharray="5 4" />
+            <text x={W - m.d} y={y(meta) + (y(meta) < m.t + 16 ? 16 : -5)} textAnchor="end" fontSize="13" fontWeight="600" className="fill-ok">Meta {fmtNum(meta, 1)} {unidade}</text>
+          </g>
+        )}
         <polyline key={linha} points={linha} pathLength={1} className="grafico-linha" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         {ordenados.map((p) => <circle key={p.dia + p.valor + linha} className="grafico-ponto" cx={x(p.dia)} cy={y(p.valor)} r="4" fill="currentColor" />)}
         {ordenados.length > 1 && eixo.map((d) => (

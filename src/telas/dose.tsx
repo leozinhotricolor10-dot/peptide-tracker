@@ -30,6 +30,7 @@ type Pedido =
 const Ctx = createContext<(p: Pedido) => void>(() => {})
 export const useDoseUI = () => useContext(Ctx)
 
+// esq./dir. = lado da pessoa (o mapa do relatório segue isso)
 export const LOCAIS = ['Abdômen esq.', 'Abdômen dir.', 'Coxa esq.', 'Coxa dir.', 'Braço esq.', 'Braço dir.', 'Outro']
 export const UNIDADES: UnidadeDose[] = ['mg', 'mcg', 'UI', 'mL', 'unidades']
 export const MOTIVOS = ['Esqueci', 'Sem produto', 'Viagem', 'Decidi não fazer', 'Outro']

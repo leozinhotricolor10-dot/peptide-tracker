@@ -638,12 +638,28 @@ body:has([data-camada]) .vt-avisos {
   bottom: auto;
 }
 
-/* Impressão (relatório do protocolo, "Salvar em PDF"): só o <main> sai no papel, sem faixas, avisos,
-   abertura, camadas nem animação; tabelas repetem o cabeçalho e linhas não se partem; o rodapé do relatório
-   é o <tfoot> da tabela de layout (a única forma de repetir no pé de cada página no Chrome e no Safari). */
+/* Documento do relatório: o mesmo layout na tela e no papel (blocos simples; flex partia tabela no meio da
+   página), para a cópia escondida medir as páginas. As fotos do antes e depois têm a altura do papel na cópia. */
+.relatorio .doc > * + * {
+  margin-top: 20px;
+}
+.relatorio-medidor .foto-ad {
+  height: 560px;
+}
+
+/* Impressão (relatório do protocolo, "Gerar PDF"): só o <main> sai no papel, sem faixas, avisos,
+   abertura, camadas nem animação; documento em 80%; blocos, linhas de tabela e itens não se partem; o aviso
+   é o <tfoot> da tabela de layout de cada folha (repete no pé de cada página no Chrome e no Safari) e o
+   "Página X de Y" vem da margem da página (@page; Chrome e Edge, inclusive no Android; o Safari não mostra). */
 @media print {
   @page {
-    margin: 14mm;
+    margin: 12mm 14mm 16mm;
+    @bottom-right {
+      content: 'Página ' counter(page) ' de ' counter(pages);
+      font-family: 'DM Sans Variable', 'DM Sans', sans-serif;
+      font-size: 8pt;
+      color: #4d5d70;
+    }
   }
   html,
   body {
@@ -664,25 +680,21 @@ body:has([data-camada]) .vt-avisos {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  .relatorio-doc {
+    zoom: 0.8;
+  }
   .relatorio thead {
     display: table-header-group;
   }
+  .relatorio [data-bloco],
   .relatorio .dados tr,
   .relatorio li {
     break-inside: avoid;
   }
-  .relatorio h2 {
-    break-after: avoid;
+  .relatorio .folha.quebra {
+    break-before: page;
   }
-  /* blocos simples (flex parte tabela no meio da página); o espaçamento vem das margens */
-  .relatorio .conteudo,
-  .relatorio section {
-    display: block;
-  }
-  .relatorio .conteudo > * + * {
-    margin-top: 20px;
-  }
-  .relatorio section > * + * {
-    margin-top: 8px;
+  .relatorio .foto-ad {
+    height: 560px;
   }
 }

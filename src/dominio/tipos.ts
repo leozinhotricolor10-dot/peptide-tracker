@@ -54,6 +54,41 @@ export interface Protocolo {
   criadoEm: string
   /** Cor do cartão (id da paleta em dominio/cores.ts). Só para reconhecer de relance; o nome continua visível. */
   cor?: string
+  /** "O que você quer acompanhar?" deste protocolo. Vazio = padrão (dominio/acompanhar.ts). */
+  acompanhar?: Acompanhar
+  /** Escalas de 0 a 10 criadas pela pessoa para este protocolo (o app não sugere nenhuma). */
+  escalas?: Escala[]
+}
+
+export interface Acompanhar {
+  peso: boolean
+  fotos: boolean
+}
+
+export interface Escala {
+  id: string
+  nome: string
+  /** true: 10 é o lado melhor; false: 10 é o lado pior (a pessoa escolhe). */
+  dezMelhor: boolean
+}
+
+/** Nota de uma escala num dia (uma por escala por dia). */
+export interface NotaEscala {
+  id: string
+  protocoloId: string
+  escalaId: string
+  data: string
+  /** 0 a 10 */
+  valor: number
+}
+
+/** Dados da pessoa para o cabeçalho do relatório; todos opcionais. */
+export interface Pessoa {
+  nome?: string
+  /** 'AAAA-MM-DD' */
+  nascimento?: string
+  alturaCm?: number
+  sexo?: 'feminino' | 'masculino' | 'outro'
 }
 
 export interface ItemProtocolo {

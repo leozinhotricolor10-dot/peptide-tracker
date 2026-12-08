@@ -1,10 +1,11 @@
 // T30 Peso e medidas (+E40), M41 medição, T41 detalhe da medida, T42 fotos, M42 nova foto, T43 comparar.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { repo, useBase, useFotos, type Base } from '../dados/index.ts'
+import { repo, useBase, useConfig, useFotos, type Base } from '../dados/index.ts'
 import { dataBr, dataMedia, difDias, hojeStr, somaDias } from '../dominio/datas.ts'
 import { erroNumero, fmtNum, lerNumero, numeroAmbiguo } from '../dominio/calculos.ts'
 import { nomeProtocolo } from '../dominio/nomes.ts'
+import { progressoMeta } from '../dominio/relatorio.ts'
 import type { Angulo, Foto, Medicao } from '../dominio/tipos.ts'
 import { NumeroAnimado } from '../ui/celebracao.tsx'
 import { Cabecalho, Carregando, Chips, Dialogo, NaoAchou, Nota, Tela, Vazio } from '../ui/base.tsx'
@@ -58,9 +59,65 @@ function marcos(base: Base) {
   return base.protocolos.map((p) => ({ dia: p.inicio, rotulo: `Início ${nomeProtocolo(p, base.itens, base.subs)}` }))
 }
 
+/** Meta de peso: a pessoa define o valor (o app não sugere). Mostra quanto falta e uma barra desde o primeiro peso. */
+function MetaPeso({ serie }: { serie: { valor: number }[] }) {
+  const meta = useConfig('metaPesoKg')
+  const toast = useToast()
+  const [aberto, setAberto] = useState(false)
+  const [txt, setTxt] = useState('')
+  const [erro, setErro] = useState('')
+  if (!meta.carregado) return null
+  const pr = meta.valor && serie.length ? progressoMeta(serie[0].valor, serie[serie.length - 1].valor, meta.valor) : null
+  const abrir = () => { setTxt(meta.valor ? fmtNum(meta.valor, 1) : ''); setErro(''); setAberto(true) }
+  const gravar = async (v: number | undefined) => {
+    try {
+      if (v === undefined) await repo.delConfig('metaPesoKg')
+      else await repo.setConfig('metaPesoKg', v)
+    } catch (e) {
+      return setErro(mensagemDeErro(e))
+    }
+    setAberto(false)
+    toast({ titulo: v === undefined ? 'Meta removida' : 'Meta salva', texto: v === undefined ? undefined : `${fmtNum(v, 1)} kg` })
+  }
+  const salvar = () => {
+    const v = lerNumero(txt)
+    if (v === null || v < 20 || v > 400) return setErro(erroNumero(txt, 'Informe a meta em kg, entre 20 e 400. Ex.: 86'))
+    gravar(v)
+  }
+  return (
+    <>
+      {meta.valor ? (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium text-suave">Meta {fmtNum(meta.valor, 1)} kg{pr ? ` · faltam ${fmtNum(pr.faltam, 1)} kg` : ''}</span>
+            <button type="button" className="btn-texto text-sm" onClick={abrir}>Mudar meta</button>
+          </div>
+          {pr && (
+            <div role="progressbar" aria-label="Caminho até a meta" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pr.fracao * 100)} className="h-1.5 overflow-hidden rounded-full bg-sup2">
+              <div className="h-full rounded-full bg-ok" style={{ width: `${pr.fracao * 100}%` }} />
+            </div>
+          )}
+        </div>
+      ) : (
+        <button type="button" className="btn-texto self-start text-sm" onClick={abrir}>Definir meta de peso</button>
+      )}
+      {aberto && (
+        <Dialogo titulo="Meta de peso" aoFechar={() => setAberto(false)}>
+          <p className="m-0 text-sm text-suave">Você escolhe o valor. O app não sugere meta.</p>
+          <label className="rotulo">Meta (kg)<input className="campo" inputMode="decimal" autoFocus placeholder="Ex.: 86" value={txt} onChange={(e) => { setTxt(e.target.value); setErro('') }} /></label>
+          {erro && <p role="alert" className="m-0 text-sm font-medium text-erro">{erro}</p>}
+          <button type="button" className="btn-primario" onClick={salvar}>Salvar meta</button>
+          {meta.valor !== undefined && <button type="button" className="btn-texto" onClick={() => gravar(undefined)}>Tirar a meta</button>}
+        </Dialogo>
+      )}
+    </>
+  )
+}
+
 export function Peso() {
   const base = useBase()
   const fotos = useFotos()
+  const meta = useConfig('metaPesoKg')
   const [periodo, setPeriodo] = useState<7 | 30 | 90>(30)
   const cab = (
     <div className="flex items-center justify-between">
@@ -95,7 +152,8 @@ export function Peso() {
           </span>
           {variacao(sPeso) !== null && <span className="rounded-md bg-sup2 px-2 py-1 text-sm font-medium text-suave">{fmtVar(variacao(sPeso), 'kg')} em 30 dias</span>}
         </Link>
-        <Grafico pontos={noPeriodo} marcos={marcos(base)} unidade="kg" descricao={`Peso nos últimos ${periodo} dias`} />
+        <Grafico pontos={noPeriodo} marcos={marcos(base)} meta={noPeriodo.length ? meta.valor : undefined} unidade="kg" descricao={`Peso nos últimos ${periodo} dias`} />
+        <MetaPeso serie={sPeso} />
         <div role="tablist" aria-label="Período" className="grid grid-cols-3 gap-1 rounded-xl bg-fundo p-1">
           {([7, 30, 90] as const).map((p) => (
             <button key={p} type="button" role="tab" aria-selected={periodo === p} onClick={() => setPeriodo(p)} className={`h-11 rounded-lg text-sm font-medium ${periodo === p ? 'bg-selecionado text-acento' : 'text-fraco'}`}>{p} dias</button>

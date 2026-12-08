@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Substancia } from './tipos.ts'
 import { SUGESTOES, buscar, existeNomeExato, normalizar } from './sugestoes.ts'
+import { acompanharPadrao } from './acompanhar.ts'
 import { gerarIcs } from './ics.ts'
 import { nomeProtocolo } from './nomes.ts'
 
@@ -10,7 +11,7 @@ describe('lista de sugestões', () => {
   it('tem 46 nomes, ids únicos e nenhum campo de dose ou composição', () => {
     expect(SUGESTOES).toHaveLength(46)
     expect(new Set(SUGESTOES.map((s) => s.id)).size).toBe(46)
-    for (const s of SUGESTOES) expect(Object.keys(s).every((k) => ['id', 'nome', 'tipo', 'sinonimos'].includes(k))).toBe(true)
+    for (const s of SUGESTOES) expect(Object.keys(s).every((k) => ['id', 'nome', 'tipo', 'sinonimos', 'grupo', 'tags'].includes(k))).toBe(true)
     expect(SUGESTOES.filter((s) => s.tipo === 'blend').map((s) => s.nome)).toEqual(['GLOW 70 mg'])
   })
 
@@ -70,5 +71,25 @@ describe('agenda .ics', () => {
     expect(ics).toContain('BEGIN:VALARM')
     expect(ics).toContain('DTSTAMP:20261104T000000Z')
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
+  })
+})
+
+describe('grupos e tags internos', () => {
+  it('todo item tem um dos 7 grupos e tags entre as 4', () => {
+    const grupos = ['Cura', 'Sistema imunológico', 'Longevidade', 'Mitocondriais', 'Perda de peso', 'Libido', 'Neuro']
+    for (const s of SUGESTOES) {
+      expect(grupos).toContain(s.grupo)
+      for (const t of s.tags ?? []) expect(['pele', 'cabelo', 'sono', 'gh']).toContain(t)
+    }
+  })
+
+  it('padrão dos botões pelo catálogo', () => {
+    const por = (nome: string) => acompanharPadrao([{ nome }])
+    expect(por('Tirzepatida')).toEqual({ peso: true, fotos: false })
+    expect(por('Ipamorelina').peso).toBe(true)
+    expect(por('GHK-Cu')).toEqual({ peso: false, fotos: true })
+    expect(por('Selank')).toEqual({ peso: false, fotos: false })
+    expect(por('Meu nome livre')).toEqual({ peso: true, fotos: true })
+    expect(acompanharPadrao([{ nome: 'x', listaId: 'ghk-cu' }])).toEqual({ peso: false, fotos: true })
   })
 })

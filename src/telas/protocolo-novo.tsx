@@ -2,6 +2,7 @@
 // + calculadora), T23 "Quando" (frequência e horário; início, fim, ciclo, nome, cor e outras
 // substâncias em "Mais opções"). Sem tela de revisão: o botão Salvar mostra o resumo.
 // Também: E21 busca vazia, M25 criar substância, T26 editor de blend, M24 salvar alteração, M26 sair sem salvar.
+import { acompanharPadrao } from '../dominio/acompanhar.ts'
 import { pedirArmazenamentoPersistente } from '../sistema/armazenamento.ts'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -592,6 +593,8 @@ export function PassoQuando() {
     if (salvando.current) return
     salvando.current = true
     const { protocolo, itens } = montarProtocolo(r)
+    // protocolo novo grava o padrão pelas tags do catálogo; editar não mexe na escolha da pessoa
+    if (r.modo !== 'editar') protocolo.acompanhar = acompanharPadrao(r.itens.flatMap((i) => base.subs.get(i.substanciaId ?? '') ?? []))
     const novos: Record<string, NonNullable<ReturnType<typeof frascoDoCalculo>>> = {}
     for (const i of r.itens) {
       const f = frascoNovoDe(i, hojeStr())

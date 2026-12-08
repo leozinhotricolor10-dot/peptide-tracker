@@ -270,6 +270,13 @@ export function DetalheProtocolo() {
         <UltimosRegistros registros={registros.slice(0, 3)} base={base} hoje={hoje} abrir={(id) => abrir({ tipo: 'opcoes', aplicacaoId: id })} />
       </section>
 
+      <Link to={`/protocolos/${p.id}/acompanhar`} className="card flex min-h-[60px] items-center justify-between px-4">
+        <span className="flex flex-col">
+          <span className="text-base font-medium">Acompanhar</span>
+          <span className="text-sm text-fraco">Peso, fotos e minhas escalas{p.escalas?.length ? ` · ${p.escalas.length}` : ''}</span>
+        </span>
+        <IcoSeta tam={20} className="text-fraco" />
+      </Link>
       <Link to={`/protocolos/${p.id}/relatorio`} className="btn-secundario mt-auto">Exportar</Link>
       {estado !== 'encerrado' && <button type="button" className="btn-primario" onClick={registrarAgora}>Registrar dose agora</button>}
 

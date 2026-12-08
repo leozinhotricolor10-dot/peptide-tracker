@@ -20,7 +20,8 @@ import {
 import { CompararFotos, DetalheMedida, Fotos, NovaFoto, NovaMedicao, Peso } from './telas/corpo.tsx'
 import { Estoque, FormFrasco, Reconstituicao } from './telas/estoque.tsx'
 import { ligarTransicoes } from './ui/transicao.ts'
-import { Agenda, Ajustes, ApagarTudo, Backup, Lembretes, Privacidade, RestaurarInicio, Sobre, Substancias, Termos } from './telas/ajustes.tsx'
+import { Acompanhar } from './telas/acompanhar.tsx'
+import { Agenda, Ajustes, ApagarTudo, Backup, DadosPessoa, Lembretes, Privacidade, RestaurarInicio, Sobre, Substancias, Termos } from './telas/ajustes.tsx'
 
 // HashRouter (endereços como /peptide-tracker/#/hoje): o GitHub Pages só serve arquivos, então
 // recarregar ou abrir um link interno nunca dá 404, e o app funciona em qualquer subpasta.
@@ -59,6 +60,7 @@ const router = createHashRouter([
       { path: 'protocolos', element: <Protocolos /> },
       { path: 'protocolos/:id', element: <DetalheProtocolo /> },
       { path: 'protocolos/:id/relatorio', element: <RelatorioProtocolo /> },
+      { path: 'protocolos/:id/acompanhar', element: <Acompanhar /> },
       { path: 'protocolos/:id/editar', element: <CarregarRascunho modo="editar" /> },
       { path: 'protocolos/:id/duplicar', element: <CarregarRascunho modo="duplicar" /> },
       { path: 'historico', element: <Historico /> },
@@ -90,6 +92,7 @@ const router = createHashRouter([
       { path: 'ajustes/agenda', element: <Agenda /> },
       { path: 'ajustes/backup', element: <Backup /> },
       { path: 'ajustes/substancias', element: <Substancias /> },
+      { path: 'ajustes/pessoa', element: <DadosPessoa /> },
       { path: 'ajustes/apagar', element: <ApagarTudo /> },
       { path: '*', element: <NaoEncontrada /> },
     ],
