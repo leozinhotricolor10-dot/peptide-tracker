@@ -1,4 +1,4 @@
-# Peptide Tracker
+# Pep Tracker
 
 Diário pessoal de protocolos, doses, peso, medidas, fotos e estoque de frascos. App web instalável (PWA) para celular.
 

@@ -552,7 +552,7 @@ export function Sobre() {
         <h2 className="text-xl font-semibold">{t('Créditos')}</h2>
         <p className="m-0 text-sm text-suave">{t('Figura do corpo do mapa de locais de aplicação: react-body-highlighter, de GV79 (Copyright (c) 2020), licença MIT.')}</p>
       </section>
-      <p className="m-0 text-center text-sm text-fraco">{t('Peptide Tracker (nome provisório) · versão {v} · [E-MAIL DE CONTATO]', { v: VERSAO_APP })}</p>
+      <p className="m-0 text-center text-sm text-fraco">{t('Pep Tracker · versão {v} · [E-MAIL DE CONTATO]', { v: VERSAO_APP })}</p>
     </Tela>
   )
 }
@@ -572,7 +572,7 @@ export function Privacidade() {
   return (
     <TextoLegal titulo={t('Política de privacidade')}>
       <h2>{t('1. Quem é o responsável')}</h2>
-      <p className="m-0">{t('O Peptide Tracker (nome provisório) é oferecido por [NOME DO RESPONSÁVEL]. Contato para qualquer assunto de privacidade: [E-MAIL DE CONTATO].')}</p>
+      <p className="m-0">{t('O Pep Tracker é oferecido por [NOME DO RESPONSÁVEL]. Contato para qualquer assunto de privacidade: [E-MAIL DE CONTATO].')}</p>
       <h2>{t('2. Resumo')}</h2>
       <p className="m-0">{t('Nada do que você registra sai do seu aparelho. O app não tem conta, login nem servidor próprio, e não tem anúncios, ferramentas de análise de uso nem rastreamento.')}</p>
       <h2>{t('3. Que dados o app guarda')}</h2>
@@ -610,7 +610,7 @@ export function Termos() {
   return (
     <TextoLegal titulo={t('Termos de uso')}>
       <h2>{t('1. Quem oferece e o aceite')}</h2>
-      <p className="m-0">{t('O Peptide Tracker (nome provisório) é oferecido por [NOME DO RESPONSÁVEL]. Contato: [E-MAIL DE CONTATO]. Ao marcar as caixas e tocar em Começar, você declara que leu e aceita estes Termos e a Política de Privacidade. Se não concordar, não utilize o app.')}</p>
+      <p className="m-0">{t('O Pep Tracker é oferecido por [NOME DO RESPONSÁVEL]. Contato: [E-MAIL DE CONTATO]. Ao marcar as caixas e tocar em Começar, você declara que leu e aceita estes Termos e a Política de Privacidade. Se não concordar, não utilize o app.')}</p>
       <h2>{t('2. Só para maiores de 18 anos')}</h2>
       <p className="m-0">{t('O app é só para maiores de 18 anos. O app não pede documento nem data de nascimento: a declaração de idade é sua e é de sua responsabilidade.')}</p>
       <h2>{t('3. O que o app é e o que não é')}</h2>

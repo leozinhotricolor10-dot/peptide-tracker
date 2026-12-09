@@ -22,7 +22,7 @@ export function gerarIcs(eventos: EventoAgenda[], agora = new Date()): string {
   const linhas = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Peptide Tracker//pt-BR//',
+    'PRODID:-//Pep Tracker//pt-BR//',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
   ]

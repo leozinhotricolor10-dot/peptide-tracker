@@ -74,13 +74,13 @@ describe('data do último backup e dado novo', () => {
   })
 
   it('nome do arquivo com a data', () => {
-    expect(nomeArquivoBackup(new Date(2026, 10, 3, 9))).toBe('peptide-tracker-backup-2026-11-03.json')
+    expect(nomeArquivoBackup(new Date(2026, 10, 3, 9))).toBe('pep-tracker-backup-2026-11-03.json')
   })
 })
 
 describe('compartilhar o backup', () => {
   const blob = new Blob(['{"app":"peptide-tracker"}'], { type: 'application/json' })
-  const nome = 'peptide-tracker-backup-2026-11-21.json'
+  const nome = 'pep-tracker-backup-2026-11-21.json'
 
   it('sem a API (navegador sem compartilhar): baixa o .json', async () => {
     const baixar = vi.fn()
@@ -95,7 +95,7 @@ describe('compartilhar o backup', () => {
     const r = await enviarArquivo(blob, nome, { nav, baixar: vi.fn() })
     expect(r.tipo).toBe('compartilhado')
     const enviado = (share.mock.calls[0] as unknown as [ShareData])[0].files![0]
-    expect(enviado.name).toBe('peptide-tracker-backup-2026-11-21.txt')
+    expect(enviado.name).toBe('pep-tracker-backup-2026-11-21.txt')
     expect(await enviado.text()).toBe(await blob.text())
   })
 

@@ -20,7 +20,7 @@ function pagina404(): Plugin {
   const html = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3f6fa"><meta name="color-scheme" content="light">
-<title>Peptide Tracker</title><style>html,body{background:#f3f6fa;color:#0f1b2a;font-family:system-ui,sans-serif;margin:0}a{color:#0b5fcc;font-weight:700;display:inline-flex;align-items:center;min-height:44px}</style>
+<title>Pep Tracker</title><style>html,body{background:#f3f6fa;color:#0f1b2a;font-family:system-ui,sans-serif;margin:0}a{color:#0b5fcc;font-weight:700;display:inline-flex;align-items:center;min-height:44px}</style>
 <script>
 (function () {
   var base = ${JSON.stringify(base)};
@@ -74,8 +74,8 @@ export default defineConfig({
       },
       manifest: {
         id: base,
-        name: 'Peptide Tracker',
-        short_name: 'Peptide Tracker',
+        name: 'Pep Tracker',
+        short_name: 'Pep Tracker',
         description: 'Diário pessoal de protocolos, doses, peso e estoque. Dados só no aparelho.',
         lang: 'pt-BR',
         start_url: base,

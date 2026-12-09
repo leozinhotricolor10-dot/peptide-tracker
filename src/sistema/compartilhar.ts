@@ -23,7 +23,7 @@ export type ResultadoEnvio =
   | { tipo: 'precisa-toque'; arquivo: File }
   | { tipo: 'erro'; mensagem: string; arquivo: File }
 
-export const TITULO_COMPARTILHAR = () => t('Backup do Peptide Tracker')
+export const TITULO_COMPARTILHAR = () => t('Backup do Pep Tracker')
 
 /** Versões do arquivo que podem ir pelo compartilhamento, na ordem de preferência. */
 export function versoesDoArquivo(conteudo: Blob, nomeJson: string): File[] {

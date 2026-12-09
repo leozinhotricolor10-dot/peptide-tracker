@@ -178,7 +178,7 @@ export async function registrarBackupFeito(repo: Repo, agora = new Date()): Prom
 export function nomeArquivoBackup(agora = new Date()): string {
   const d = agora
   const p = (n: number) => String(n).padStart(2, '0')
-  return `peptide-tracker-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`
+  return `pep-tracker-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`
 }
 
 /** Tamanho aproximado do arquivo em bytes (fotos em base64 crescem ~4/3). */

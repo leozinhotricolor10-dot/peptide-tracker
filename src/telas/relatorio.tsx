@@ -416,7 +416,7 @@ function Exportar({ id }: { id?: string }) {
   useEffect(() => {
     if (!r) return
     const titulo = document.title
-    document.title = `${r.nome} - Peptide Tracker`
+    document.title = `${r.nome} - Pep Tracker`
     return () => void (document.title = titulo)
   }, [r])
 
