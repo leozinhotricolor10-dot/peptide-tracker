@@ -1,48 +1,7 @@
 <!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f3f6fa" />
-    <meta name="color-scheme" content="light" />
-    <meta name="description" content="Diário pessoal de protocolos, doses, peso e estoque. Dados só no aparelho." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Pep Tracker" />
-    <title>Pep Tracker</title>
-    <!-- fundo e texto do app já no 1º quadro (mesmas cores de src/index.css; sem piscar) -->
-    <style>html,body{background:#f3f6fa;color:#0f1b2a;margin:0}</style>
-    <!-- abertura: lockup (frasco do logo + nome). O frasco entra pela direita e esvazia enquanto o nome aparece no rastro; 100 ms de espera,
-         1500 ms de movimento, ~400 ms parado, 250 ms de fade (~2,25 s; o dono pediu o movimento mais lento). Só CSS: some sozinha (visibility + pointer-events no fim, sem JS)
-         e com "reduzir movimento" nem aparece. A fonte é o mesmo arquivo local da DM Sans do app (o Vite troca o caminho pelo do build),
-         pré-carregado e com font-display:block: sem download externo e sem trocar de fonte no meio da animação. -->
-    <link rel="preload" href="/node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <style>
-      @font-face{font-family:Abertura;font-weight:100 1000;font-display:block;src:url(/node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2) format('woff2-variations')}
-      #abertura{--c:cubic-bezier(0.22,1,0.36,1);position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;gap:16px;background:#f3f6fa;color:#0b5fcc;overflow:hidden;animation:abertura-sai 250ms var(--c) 2000ms forwards}
-      #abertura svg{position:relative;z-index:1;height:84px;width:auto;animation:abertura-entra 1500ms var(--c) 100ms backwards}
-      #abertura .nivel{fill:#f3f6fa;animation:abertura-desce 1500ms var(--c) 100ms backwards}
-      #abertura p{margin:0;font:400 32px/1 Abertura,'DM Sans Variable',system-ui,sans-serif;letter-spacing:-0.015em;white-space:nowrap;color:#4d5d70;animation:abertura-nome 1500ms var(--c) 100ms backwards}
-      #abertura b{font-weight:600;color:#0f1b2a}
-      @keyframes abertura-entra{from{transform:translateX(186px)}}
-      @keyframes abertura-desce{from{transform:translateY(-8px)}}
-      @keyframes abertura-nome{from{clip-path:inset(0 0 0 100%)}}
-      @keyframes abertura-sai{to{opacity:0;visibility:hidden;pointer-events:none}}
-      @media (prefers-reduced-motion:reduce){#abertura{display:none}}
-    </style>
-  </head>
-  <body>
-    <div id="abertura" aria-hidden="true">
-      <svg viewBox="12 3 24 41.5"><defs><clipPath id="abertura-janela"><rect x="0" y="22" width="48" height="26"/></clipPath></defs>
-        <g fill="currentColor"><rect x="15" y="3" width="18" height="6" rx="2"/><rect x="17" y="9" width="14" height="3.5" rx="1"/><path d="M19.5 13.5 H28.5 V15.5 C28.5 18 36 18.5 36 22.5 V39 Q36 44.5 30.5 44.5 H17.5 Q12 44.5 12 39 V22.5 C12 18.5 19.5 18 19.5 15.5 Z"/></g>
-        <g clip-path="url(#abertura-janela)"><path class="nivel" d="M16 14 H32 V28.5 Q24 31 16 28.5 Z"/></g></svg>
-      <p><b>Pep</b> Tracker</p>
-    </div>
-    <div id="root"></div>
-    <noscript>Ative o JavaScript para usar o app.</noscript>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="0; url=https://peptracker.github.io/">
+<link rel="canonical" href="https://peptracker.github.io/">
+<meta name="theme-color" content="#f3f6fa"><title>Pep Tracker mudou de endereço</title>
+<style>html,body{background:#f3f6fa;color:#0f1b2a;font-family:system-ui,sans-serif;margin:0}p{padding:24px;line-height:1.5}a{color:#0b5fcc;font-weight:700}</style>
+</head><body><p>O Pep Tracker mudou para <a href="https://peptracker.github.io/">peptracker.github.io</a>.</p></body></html>
