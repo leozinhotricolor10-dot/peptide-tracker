@@ -11,7 +11,7 @@ export const APP_BACKUP = 'peptide-tracker'
 export const FORMATO_BACKUP = 2
 
 /** Config que é do aparelho e não viaja no arquivo. */
-const CONFIG_LOCAL = new Set(['aceite', 'idioma', 'notificados', 'reativarAvisos', 'backupAdiadoAte', 'backupImpressao', 'pedidoAvisos', 'conviteInstalar'])
+const CONFIG_LOCAL = new Set(['aceite', 'idioma', 'notificados', 'reativarAvisos', 'backupAdiadoAte', 'backupImpressao', 'pedidoAvisos', 'conviteInstalar', 'plano', 'limiteDesde'])
 /** Config que não existe mais e não vai no arquivo (a escolha de tema das versões antigas; o app só tem o tema claro). */
 const CONFIG_ANTIGA = new Set(['tema'])
 
@@ -126,7 +126,8 @@ export async function aplicarBackup(repo: Repo, previa: PreviaBackup): Promise<v
   const { tabelas, fotos } = previa.arquivo
   const fotosBlob: Foto[] = fotos.map(({ dados, ...meta }) => ({ ...meta, blob: deBase64(dados, meta.tipo || 'image/jpeg') }))
   await db.transaction('rw', [db.substancias, db.protocolos, db.itens, db.aplicacoes, db.medicoes, db.frascos, db.fotos, db.config, db.notas], async () => {
-    const manter = (await db.config.toArray()).filter((c) => c.chave === 'aceite' || c.chave === 'idioma')
+    // o plano vem da loja, não do arquivo: um backup nunca traz nem tira o Pago
+    const manter = (await db.config.toArray()).filter((c) => ['aceite', 'idioma', 'plano', 'limiteDesde'].includes(c.chave))
     await Promise.all([
       db.substancias.clear(), db.protocolos.clear(), db.itens.clear(), db.aplicacoes.clear(),
       db.medicoes.clear(), db.frascos.clear(), db.fotos.clear(), db.config.clear(), db.notas.clear(),

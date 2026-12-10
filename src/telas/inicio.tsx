@@ -9,7 +9,6 @@ import { IcoAlerta, IcoCalendario, IcoCelular, IcoCompartilhar, IcoEscudo, IcoSi
 import { useInstalacao } from '../sistema/instalar.ts'
 import { TEXTO_AVISO, pedirPermissao, suporteAviso } from '../sistema/avisos.ts'
 import { useToast } from '../ui/toast.tsx'
-import { temAcesso } from '../plano.ts'
 import { hojeStr } from '../dominio/datas.ts'
 import { t } from '../i18n.ts'
 
@@ -248,7 +247,7 @@ export function PedidoAvisos() {
   if (etapa === 'bloq') return <AvisosBloqueados aoFechar={() => { setEtapa(null); void responder() }} />
   const sim = async () => {
     setPedindo(true)
-    const pode = suporteAviso() === 'ok' && temAcesso('notificacao')
+    const pode = suporteAviso() === 'ok'
     const r = pode ? await pedirPermissao() : 'indisponivel'
     if (r === 'granted') {
       const canais = (await repo.getConfig('canais')) ?? { agenda: false, notificacao: false }

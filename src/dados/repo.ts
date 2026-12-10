@@ -19,6 +19,7 @@ import { hojeStr } from '../dominio/datas.ts'
 import { fecharPausa } from '../dominio/agenda.ts'
 import { corValida, proximaCor } from '../dominio/cores.ts'
 import { t, type Idioma } from '../i18n.ts'
+import type { Plano } from '../plano.ts'
 
 export function novoId(): string {
   return crypto.randomUUID()
@@ -104,6 +105,10 @@ export interface ConfigMapa {
   metaPesoKg: number
   /** Idioma da interface escolhido em Configurações (fica no aparelho, não vai no backup). */
   idioma: Idioma
+  /** Último status da loja (só no app Android; sem ele, grátis). Fica no aparelho, não vai no backup. */
+  plano: Plano
+  /** Quando o limite do grátis entrou neste aparelho (1ª abertura no app Android). Fica no aparelho. */
+  limiteDesde: string
 }
 
 export interface UsoSubstancia {

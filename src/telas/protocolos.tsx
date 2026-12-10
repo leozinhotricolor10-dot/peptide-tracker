@@ -19,6 +19,7 @@ import { bordaCor, PontoCor } from '../ui/cor.tsx'
 import { useListaComSaida } from '../ui/base.tsx'
 import { useNumeroAnimado, useRecente } from '../ui/movimento.ts'
 import { idioma, t, tSe } from '../i18n.ts'
+import { BotaoPago, usePodeCriar } from './pago.tsx'
 
 const ABAS = ['ativo', 'pausado', 'encerrado'] as const
 
@@ -41,11 +42,12 @@ function linhasDe(base: Base, p: Protocolo) {
 export function Protocolos() {
   const base = useBase()
   const [aba, setAba] = useState<EstadoProtocolo>('ativo')
+  const podeCriar = usePodeCriar()
   const hoje = hojeStr()
   const cabecalho = (
     <div className="flex items-center justify-between">
       <h1 className="text-titulo leading-tight font-semibold">{t('Protocolos')}</h1>
-      <Link to="/novo" className="btn-primario-curto"><IcoMais tam={20} /> {t('Novo')}</Link>
+      {podeCriar === false ? <BotaoPago motivo="protocolo" className="btn-secundario-curto">{t('Novo')}</BotaoPago> : <Link to="/novo" className="btn-primario-curto"><IcoMais tam={20} /> {t('Novo')}</Link>}
     </div>
   )
   if (!base) return <Tela>{cabecalho}<Carregando /></Tela>

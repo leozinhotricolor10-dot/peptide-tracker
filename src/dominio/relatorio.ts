@@ -295,6 +295,14 @@ export function montarRelatorio(base: BaseRelatorio, protocoloId: string, agora:
   }
 }
 
+/** Resumo grátis: aderência só dos últimos 30 dias do período (até `ate`). */
+export function ultimos30(r: Relatorio): { casas: Casa[]; feitas: number; previstas: number; percentual: number | null } {
+  const desde = somaDias(r.ate, -29)
+  const casas = r.casas.filter((c) => c.dia >= desde)
+  const feitas = casas.filter((c) => c.status === 'feita').length
+  return { casas, feitas, previstas: casas.length, percentual: casas.length ? Math.round((feitas / casas.length) * 100) : null }
+}
+
 /** Idade completa no dia. */
 export function idadeEm(nascimento: string, dia: string): number {
   const [a, m, d] = nascimento.split('-').map(Number)

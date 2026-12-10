@@ -53,3 +53,5 @@ export const IcoNuvemOff = (p: P) => <Ico {...p}><path d="M3 3l18 18M8 8a5 5 0 0
 export const IcoEscudo = (p: P) => <Ico {...p}><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></Ico>
 export const IcoCompartilhar = (p: P) => <Ico {...p}><path d="M12 15V3M8 7l4-4 4 4" /><path d="M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8" /></Ico>
 export const IcoBusca = (p: P) => <Ico {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></Ico>
+export const IcoCadeado = (p: P) => <Ico {...p}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></Ico>
+export const IcoExterno = (p: P) => <Ico {...p}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></Ico>

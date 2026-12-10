@@ -10,6 +10,7 @@ import { ToastProvider, useToast } from './ui/toast.tsx'
 import { DoseUIProvider } from './telas/dose.tsx'
 import { PedidoAvisos, aceiteValido } from './telas/inicio.tsx'
 import { EVENTO_HORA_DOSE, iniciarAgendador } from './sistema/avisos.ts'
+import { iniciarLoja } from './sistema/loja.ts'
 import type { Slot } from './dominio/agenda.ts'
 import { nomeSubstancia } from './dominio/nomes.ts'
 import { IDIOMA_DO_APARELHO, definirIdioma, idioma, t } from './i18n.ts'
@@ -169,6 +170,7 @@ export function Raiz() {
     if (ok) {
       void repo.normalizarPausas()
       iniciarAgendador()
+      void iniciarLoja()
     }
   }, [ok])
   useEffect(() => {

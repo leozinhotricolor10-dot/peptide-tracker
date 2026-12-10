@@ -16,6 +16,7 @@ import { useToast } from '../ui/toast.tsx'
 import { BotaoAcao } from '../ui/acao.tsx'
 import { mensagemDeErro } from '../dados/repo.ts'
 import { comprimirImagem } from '../sistema/imagem.ts'
+import { BotaoPago, useAcesso } from './pago.tsx'
 import { t } from '../i18n.ts'
 
 type Campo = 'peso' | 'cintura' | 'quadril' | 'braco' | 'coxa'
@@ -119,6 +120,7 @@ export function Peso() {
   const base = useBase()
   const fotos = useFotos()
   const meta = useConfig('metaPesoKg')
+  const antesDepois = useAcesso('antes-depois')
   const [periodo, setPeriodo] = useState<7 | 30 | 90>(30)
   const cab = (
     <div className="flex items-center justify-between">
@@ -178,7 +180,7 @@ export function Peso() {
         <span className="flex items-center gap-3 text-base font-medium"><IcoImagem className="text-fraco" /> {t('Fotos de progresso')}</span>
         <span className="flex items-center gap-1 text-sm text-fraco">{fotos.length} <IcoSeta tam={20} /></span>
       </Link>
-      {fotos.length >= 2 && <Link to="/peso/fotos/comparar" className="link">{t('Comparar duas datas')}</Link>}
+      {fotos.length >= 2 && (antesDepois === false ? <BotaoPago motivo="antes-depois" className="link">{t('Comparar duas datas')}</BotaoPago> : <Link to="/peso/fotos/comparar" className="link">{t('Comparar duas datas')}</Link>)}
     </Tela>
   )
 }
@@ -362,6 +364,7 @@ export function Fotos() {
   const fotos = useFotos()
   const [filtro, setFiltro] = useState<Angulo | 'todas'>('todas')
   const [aberta, setAberta] = useState<Foto | null>(null)
+  const antesDepois = useAcesso('antes-depois')
   if (!fotos) return <Tela><Carregando /></Tela>
   const lista = fotos.filter((f) => filtro === 'todas' || f.angulo === filtro)
   const grupos = new Map<string, Foto[]>()
@@ -384,7 +387,7 @@ export function Fotos() {
           </div>
         </section>
       ))}
-      {fotos.length >= 2 && <Link to="/peso/fotos/comparar" className="btn-secundario">{t('Comparar duas datas')}</Link>}
+      {fotos.length >= 2 && (antesDepois === false ? <BotaoPago motivo="antes-depois">{t('Comparar duas datas')}</BotaoPago> : <Link to="/peso/fotos/comparar" className="btn-secundario">{t('Comparar duas datas')}</Link>)}
       {aberta && <VerFoto foto={aberta} aoFechar={() => setAberta(null)} />}
     </Tela>
   )

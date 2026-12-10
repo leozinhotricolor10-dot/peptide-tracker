@@ -8,7 +8,7 @@ import { useBase, useConfig, useFotos } from '../dados/index.ts'
 import { acompanharDe } from '../dominio/acompanhar.ts'
 import { fmtNum } from '../dominio/calculos.ts'
 import { dataBr, dataEixo, difDias, diaDe, horaDe } from '../dominio/datas.ts'
-import { antesDepois, contarPaginas, montarRelatorio, type Relatorio } from '../dominio/relatorio.ts'
+import { antesDepois, contarPaginas, montarRelatorio, ultimos30, type Relatorio } from '../dominio/relatorio.ts'
 import type { Foto, Medicao, Pessoa } from '../dominio/tipos.ts'
 import { Carregando, Chips, NaoAchou, Tela } from '../ui/base.tsx'
 import { Grafico } from '../ui/Grafico.tsx'
@@ -20,6 +20,7 @@ import { corEscala } from './acompanhar.tsx'
 import { useUrlObjeto } from './corpo.tsx'
 import { ROTULO_ESTADO } from './protocolos.tsx'
 import { t, tSe } from '../i18n.ts'
+import { BotaoPago, useAcesso } from './pago.tsx'
 
 
 /**
@@ -114,16 +115,14 @@ function Cabeca({ titulo, sub }: { titulo: string; sub: string }) {
 
 const GRADE = 'm-0 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3'
 
-function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora: Date }) {
+/** Capa: cabeçalho, dados da pessoa e do protocolo (igual no relatório completo e no resumo grátis). */
+function Capa({ r, pessoa, agora, titulo }: { r: Relatorio; pessoa?: Pessoa; agora: Date; titulo: string }) {
   const l0 = r.linhas[0]
   const fa = r.frascoAtual
-  const a = r.aderencia
   const temPessoa = !!(pessoa?.nome || r.idade !== null || pessoa?.alturaCm || pessoa?.sexo)
-  const peso = r.peso
-  const difPeso = peso ? peso.evolucao[0].dif : 0
   return (
-    <Folha>
-      <Cabeca titulo={t('Relatório do protocolo')} sub={t('Gerado em {data} às {hora}', { data: dataBr(diaDe(agora)), hora: horaDe(agora) })} />
+    <>
+      <Cabeca titulo={titulo} sub={t('Gerado em {data} às {hora}', { data: dataBr(diaDe(agora)), hora: horaDe(agora) })} />
 
       {temPessoa && (
         <dl data-bloco className={`${GRADE} rounded-xl border border-linha px-4 py-3`}>
@@ -161,6 +160,32 @@ function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora:
           </ul>
         )}
       </section>
+    </>
+  )
+}
+
+/** Resumo grátis (no app Android sem o Pago): capa e aderência dos últimos 30 dias. */
+function Resumo({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora: Date }) {
+  const a = ultimos30(r)
+  return (
+    <Folha>
+      <Capa r={r} pessoa={pessoa} agora={agora} titulo={t('Resumo do protocolo')} />
+      <section data-bloco>
+        <Titulo>{t('Aderência')} · {t('últimos 30 dias')}</Titulo>
+        <p className="m-0 mb-2 text-sm">{t('{feitas} de {previstas} feitas', { feitas: a.feitas, previstas: a.previstas })}{a.percentual !== null ? ` · ${a.percentual}%` : ''}</p>
+        <Casas casas={a.casas} diaria={r.diaria} />
+      </section>
+    </Folha>
+  )
+}
+
+function Documento({ r, pessoa, agora }: { r: Relatorio; pessoa?: Pessoa; agora: Date }) {
+  const a = r.aderencia
+  const peso = r.peso
+  const difPeso = peso ? peso.evolucao[0].dif : 0
+  return (
+    <Folha>
+      <Capa r={r} pessoa={pessoa} agora={agora} titulo={t('Relatório do protocolo')} />
 
       <div data-bloco className="flex flex-wrap gap-3">
         <Cartao nome={t('Doses feitas')}>
@@ -397,6 +422,9 @@ function Exportar({ id }: { id?: string }) {
   const [escolha, setEscolha] = useState<{ antes?: string; depois?: string }>({})
   const [trocando, setTrocando] = useState<'antes' | 'depois'>('antes')
   const [paginas, setPaginas] = useState<number | null>(null)
+  // no app Android sem o Pago: resumo grátis no lugar do completo, antes e depois com cadeado
+  const completo = useAcesso('relatorio') !== false
+  const comparar = useAcesso('antes-depois') !== false
   const medidor = useRef<HTMLDivElement>(null)
   const r = useMemo(() => (base && id ? montarRelatorio(base, id, agora, { metaPesoKg: meta, pessoa }) : null), [base, id, agora, meta, pessoa])
   const p = base?.protocolos.find((x) => x.id === id)
@@ -410,7 +438,7 @@ function Exportar({ id }: { id?: string }) {
   const podeAD = !!p && acompanharDe(p).fotos && fotos.length >= 2
   const antes = fotos.find((f) => f.id === escolha.antes) ?? fotos[0]
   const depois = fotos.find((f) => f.id === escolha.depois) ?? fotos[fotos.length - 1]
-  const ad = comAD && podeAD && antes && depois ? { antes: antes.data <= depois.data ? antes : depois, depois: antes.data <= depois.data ? depois : antes } : null
+  const ad = comAD && podeAD && comparar && antes && depois ? { antes: antes.data <= depois.data ? antes : depois, depois: antes.data <= depois.data ? depois : antes } : null
 
   // O nome do arquivo ao salvar em PDF vem do título da página.
   useEffect(() => {
@@ -436,7 +464,7 @@ function Exportar({ id }: { id?: string }) {
     medir()
     // a fonte pode chegar depois da 1ª medida e mudar as alturas
     void document.fonts?.ready.then(medir)
-  }, [r, comRelatorio, ad?.antes.id, ad?.depois.id, pessoa, todasFotos])
+  }, [r, comRelatorio, completo, ad?.antes.id, ad?.depois.id, pessoa, todasFotos])
 
   if (!base || !todasFotos) return <Tela><Carregando /></Tela>
   if (!r || !p) return <NaoAchou titulo={t('Protocolo não encontrado')} para="/protocolos" rotulo={t('Ver protocolos')} />
@@ -444,7 +472,7 @@ function Exportar({ id }: { id?: string }) {
   const nada = !comRelatorio && !ad
   const documento = (
     <>
-      {comRelatorio && <Documento r={r} pessoa={pessoa} agora={agora} />}
+      {comRelatorio && (completo ? <Documento r={r} pessoa={pessoa} agora={agora} /> : <Resumo r={r} pessoa={pessoa} agora={agora} />)}
       {ad && <FolhaAntesDepois r={r} antes={ad.antes} depois={ad.depois} medicoes={acompanharDe(p).peso ? base.medicoes : []} meta={meta} pessoa={pessoa} quebra={comRelatorio} />}
     </>
   )
@@ -465,19 +493,27 @@ function Exportar({ id }: { id?: string }) {
         </div>
         <label className="card flex min-h-[64px] items-center gap-3 p-4">
           <span className="flex flex-1 flex-col">
-            <b className="text-base font-semibold">{t('Relatório do protocolo')}</b>
-            <span className="text-sm text-fraco">{t('Doses, medidas, gráficos e anotações')}</span>
+            <b className="text-base font-semibold">{completo ? t('Relatório do protocolo') : t('Resumo · grátis')}</b>
+            <span className="text-sm text-fraco">{completo ? t('Doses, medidas, gráficos e anotações') : t('Capa e aderência dos últimos 30 dias.')}</span>
           </span>
           <input type="checkbox" className="h-6 w-6 shrink-0" checked={comRelatorio} onChange={(e) => setComRelatorio(e.target.checked)} />
         </label>
+        {!completo && (
+          <div className="card flex flex-col gap-1.5 p-4">
+            <b className="text-base font-semibold">{t('Relatório completo')}</b>
+            <span className="text-sm text-fraco">{t('Gráficos, mapa de aplicação, antes e depois e todo o período.')}</span>
+            <BotaoPago motivo="relatorio" className="btn-secundario mt-2" secundario={t('Gerar o resumo grátis')}>{t('Exportar completo')}</BotaoPago>
+          </div>
+        )}
         <div className={`card flex flex-col gap-3 p-4 ${comAD && podeAD ? 'border-acento' : ''}`}>
           <label className="flex min-h-11 items-center gap-3">
             <span className="flex flex-1 flex-col">
               <b className="text-base font-semibold">{t('Gerar antes e depois')}</b>
               <span className="text-sm text-fraco">{podeAD ? t('Página só com duas fotos') : acompanharDe(p).fotos ? t('Precisa de pelo menos 2 fotos (aba Peso)') : t('Fotos desligadas em Acompanhar')}</span>
             </span>
-            <input type="checkbox" role="switch" className="h-6 w-6 shrink-0" disabled={!podeAD} checked={comAD && podeAD} onChange={(e) => setComAD(e.target.checked)} />
+            {comparar && <input type="checkbox" role="switch" className="h-6 w-6 shrink-0" disabled={!podeAD} checked={comAD && podeAD} onChange={(e) => setComAD(e.target.checked)} />}
           </label>
+          {!comparar && podeAD && <BotaoPago motivo="antes-depois">{t('Gerar antes e depois')}</BotaoPago>}
           {ad && (
             <>
               <div className="flex flex-col gap-2">

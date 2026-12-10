@@ -1687,6 +1687,63 @@ await passo('idioma: voltar para Português em Settings deixa tudo como antes', 
   await page.setViewportSize({ width: 390, height: 844 })
 })
 
+await passo('freemium: no site nada tem cadeado (Novo protocolo, relatório completo, comparar fotos, sem plano em Configurações)', async () => {
+  const id = await primeiroProtocolo()
+  await page.goto(BASE + '#/protocolos')
+  await L('Novo').waitFor()
+  await page.goto(BASE + '#/protocolos/' + id + '/relatorio')
+  await page.locator('.relatorio-doc').getByText('Relatório do protocolo').waitFor()
+  await page.goto(BASE + '#/ajustes')
+  await page.getByRole('heading', { name: 'Configurações' }).waitFor()
+  await page.goto(BASE + '#/planos') // nem o endereço direto trava nada: só mostra a loja indisponível
+  await page.getByRole('heading', { name: 'Sem conexão com a loja' }).waitFor()
+  await page.goto(BASE + '#/novo')
+  await page.waitForURL(/#\/novo\/substancia/)
+  for (const rota of ['#/protocolos', '#/protocolos/' + id + '/relatorio', '#/ajustes', '#/peso/fotos']) {
+    await page.goto(BASE + rota)
+    await page.locator('h1').first().waitFor()
+    if (await page.getByText('Pago', { exact: true }).count()) throw new Error(`selo "Pago" no site em ${rota}`)
+  }
+})
+
+await passo('freemium: no app Android (marca da sessão + loja simulada) o 2º protocolo pede o Pago e o paywall abre com os preços da loja', async () => {
+  const id = await primeiroProtocolo()
+  const app = esperaTrocaDeTela(await contexto.newPage())
+  app.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problemas.push(`app console ${m.type()}: ${m.text()}`))
+  app.on('pageerror', (e) => problemas.push(`app erro na página: ${e.message}`))
+  await app.addInitScript(() => {
+    sessionStorage.setItem('pt-app', '1')
+    const precos = { pep_mensal: '14.90', pep_anual: '89.90', pep_vitalicio: '199.90' }
+    window.getDigitalGoodsService = async () => ({
+      getDetails: async (ids) => ids.map((itemId) => ({ itemId, price: { currency: 'BRL', value: precos[itemId] } })),
+      listPurchases: async () => [],
+    })
+  })
+  await app.goto(BASE + '#/protocolos')
+  await app.getByRole('button', { name: /Novo.*Pago/ }).click()
+  await app.getByRole('heading', { name: 'Mais de um protocolo ativo é do Pago' }).waitFor()
+  await app.getByRole('button', { name: 'Ver planos', exact: true }).click()
+  await app.getByRole('heading', { name: 'Libere o Pep Tracker completo' }).waitFor()
+  await app.getByRole('button', { name: 'Assinar anual por R$ 89,90' }).waitFor()
+  for (const p of ['R$ 14,90', 'R$ 199,90', 'R$ 7,49 por mês, cobrado por ano']) await app.getByText(p, { exact: false }).first().waitFor()
+  const r = await textosFracos(app)
+  if (r.length) throw new Error(`contraste no paywall: ${r.join(', ')}`)
+  // endereço direto do 2º protocolo: a folha aparece no lugar do cadastro
+  await app.goto(BASE + '#/novo')
+  await app.getByRole('heading', { name: 'Mais de um protocolo ativo é do Pago' }).waitFor()
+  // relatório: resumo grátis, completo com cadeado
+  await app.goto(BASE + '#/protocolos/' + id + '/relatorio')
+  await app.locator('.relatorio-doc').getByText('Resumo do protocolo').waitFor()
+  await app.getByRole('button', { name: /Exportar completo/ }).click()
+  await app.getByRole('heading', { name: 'O relatório completo é do Pago' }).waitFor()
+  await app.getByRole('button', { name: 'Gerar o resumo grátis' }).click()
+  // Configurações: seção Plano com Restaurar compra
+  await app.goto(BASE + '#/ajustes')
+  await app.getByText('Plano atual').waitFor()
+  await app.getByRole('button', { name: 'Restaurar compra' }).waitFor()
+  await app.close()
+})
+
 await passo('nenhum erro ou aviso no console e nenhum HTTP com erro', async () => {
   if (problemas.length) throw new Error(problemas.join(' | '))
 })

@@ -25,6 +25,7 @@ import { AvisosBloqueados, PrePermissao, VERSAO_AVISO, VIGENCIA_TERMOS } from '.
 import { rascunho } from './rascunho.ts'
 import type { Pessoa, Substancia } from '../dominio/tipos.ts'
 import { idioma, t, type Idioma } from '../i18n.ts'
+import { SecaoPlano } from './pago.tsx'
 
 export const VERSAO_APP = '0.1.0'
 
@@ -61,6 +62,7 @@ export function Ajustes() {
   return (
     <Tela>
       <Cabecalho titulo={t('Configurações')} voltar="/hoje" />
+      <SecaoPlano />
       <Grupo titulo={t('Lembretes')}><LinhaLink to="/ajustes/lembretes" rotulo={t('Lembretes e agenda')} valor={lembrete} /></Grupo>
       <Grupo titulo={t('Preferências')}>
         <LinhaLink to="/ajustes/pessoa" rotulo={t('Seus dados (relatório)')} valor={pessoa.valor?.nome ?? ''} />

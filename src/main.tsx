@@ -4,6 +4,7 @@ import { createHashRouter, Navigate, RouterProvider } from 'react-router'
 import { registerSW } from 'virtual:pwa-register'
 import './index.css'
 import './sistema/instalar.ts' // captura beforeinstallprompt o quanto antes
+import { marcarApp } from './sistema/loja.ts'
 import { ErroGeral, Inicio, NaoEncontrada, Raiz, avisarNovaVersao } from './app.tsx'
 import { AvisoAntigo, BoasVindas, Instalar, Saida } from './telas/inicio.tsx'
 import { Hoje } from './telas/hoje.tsx'
@@ -21,6 +22,7 @@ import { CompararFotos, DetalheMedida, Fotos, NovaFoto, NovaMedicao, Peso } from
 import { Estoque, FormFrasco, Reconstituicao } from './telas/estoque.tsx'
 import { ligarTransicoes } from './ui/transicao.ts'
 import { Acompanhar } from './telas/acompanhar.tsx'
+import { GuardaPago, Planos } from './telas/pago.tsx'
 import { Agenda, Ajustes, ApagarTudo, Backup, DadosPessoa, Lembretes, Privacidade, RestaurarInicio, Sobre, Substancias, Termos } from './telas/ajustes.tsx'
 
 // HashRouter (endereços como /peptide-tracker/#/hoje): o GitHub Pages só serve arquivos, então
@@ -38,6 +40,8 @@ try {
 } catch {
   /* navegador sem armazenamento local: nada a limpar */
 }
+
+marcarApp() // antes de tudo: o referrer do app Android só vale na 1ª carga
 
 const router = createHashRouter([
   {
@@ -62,10 +66,11 @@ const router = createHashRouter([
       { path: 'protocolos/:id/relatorio', element: <RelatorioProtocolo /> },
       { path: 'protocolos/:id/acompanhar', element: <Acompanhar /> },
       { path: 'protocolos/:id/editar', element: <CarregarRascunho modo="editar" /> },
-      { path: 'protocolos/:id/duplicar', element: <CarregarRascunho modo="duplicar" /> },
+      { path: 'protocolos/:id/duplicar', element: <GuardaPago motivo="protocolo"><CarregarRascunho modo="duplicar" /></GuardaPago> },
       { path: 'historico', element: <Historico /> },
 
-      { path: 'novo', element: <NovoProtocolo /> },
+      { path: 'novo', element: <GuardaPago motivo="protocolo"><NovoProtocolo /></GuardaPago> },
+      { path: 'planos', element: <Planos /> },
       { path: 'novo/substancia', element: <PassoOQue /> },
       { path: 'novo/criar', element: <CriarSubstancia /> },
       { path: 'novo/blend', element: <EditorBlend /> },
@@ -80,7 +85,7 @@ const router = createHashRouter([
       { path: 'peso/medida/:campo', element: <DetalheMedida /> },
       { path: 'peso/fotos', element: <Fotos /> },
       { path: 'peso/fotos/nova', element: <NovaFoto /> },
-      { path: 'peso/fotos/comparar', element: <CompararFotos /> },
+      { path: 'peso/fotos/comparar', element: <GuardaPago motivo="antes-depois"><CompararFotos /></GuardaPago> },
 
       { path: 'estoque', element: <Estoque /> },
       { path: 'estoque/frasco/novo', element: <FormFrasco /> },
